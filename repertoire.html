@@ -424,6 +424,7 @@
   // Fill these in from the Google Form: the form's ID and each question's entry number
   const FORM_ID = '1FAIpQLSdpkKvu-kRbdFzjoYFJn3w-I93XvbF3V1imD4yujjJrApQQTQ';   // "Choral database suggestions"
   const ENTRY = { title: 'entry.1132993601', composer: 'entry.1290428349', tags: 'entry.2112867311' };
+  const TOPIC = 'rebsite-3f9k2xqp';   // ntfy topic, same as the other pages' notifications
 
   const form = document.getElementById('suggest');
   const status = document.getElementById('suggest-status');
@@ -450,6 +451,14 @@
         mode: 'no-cors',
         body
       });
+      // Ping Rebecca's phone right away (the daily routine follows up once it's checked)
+      const title = String(data.get('title')).trim();
+      const composer = String(data.get('composer')).trim();
+      fetch(`https://ntfy.sh/${TOPIC}`, {
+        method: 'POST',
+        headers: { 'Title': 'New repertoire suggestion', 'Tags': 'inbox_tray' },
+        body: `${title} — ${composer}`
+      }).catch(err => console.error('ntfy publish failed:', err));
       form.reset();
       say("Thanks! It'll show up once it's been checked.");
     } catch (err) {
