@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Choral Repertoire Search</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply a saved light/dark choice before the page paints (shared with the blog)
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --line: rgba(26, 39, 68, 0.25);
+      --line-soft: rgba(26, 39, 68, 0.1);
+      --field: rgba(255, 255, 255, 0.55);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --text: #b2ab9f;
+      --muted: #7f889c;
+      --bg: #252c3c;
+      --accent: #cfc8bb;
+      --line: rgba(178, 171, 159, 0.25);
+      --line-soft: rgba(178, 171, 159, 0.12);
+      --field: rgba(0, 0, 0, 0.15);
+    }
+
+    body {
+      background: var(--bg);
+      font-family: "IBM Plex Mono", "Courier New", monospace;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .theme-toggle,
+    .theme-toggle:hover,
+    .theme-toggle:focus,
+    .theme-toggle:active {
+      position: absolute;
+      top: 1.6rem;
+      right: 1.5rem;
+      margin: 0;
+      padding: 0.25rem 0.5rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover { color: var(--accent); }
+
+    .wrap {
+      position: relative;
+      left: auto;
+      top: auto;
+      transform: none;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 0;
+      text-align: left;
+    }
+
+    .wrap h1 {
+      font-size: 1.2rem;
+      margin: 0.25rem 0 0;
+    }
+
+    .page {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      font-size: 0.85rem;
+    }
+
+    .intro {
+      margin: 0.25rem 0 1rem;
+      font-size: 0.75rem;
+    }
+
+    .filters {
+      margin: 0 0 1rem;
+    }
+
+    .filter-heading {
+      margin: 0 0 0.35rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .filter-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .filter-buttons button,
+    .filter-buttons button:hover,
+    .filter-buttons button:focus,
+    .filter-buttons button:active {
+      margin: 0;
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.65rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .filter-buttons button:hover {
+      border-color: var(--text);
+    }
+
+    .filter-buttons button[aria-pressed="true"] {
+      color: var(--bg);
+      background: var(--text);
+      border-color: var(--text);
+    }
+
+    #search {
+      width: 100%;
+      font: inherit;
+      font-size: 1rem;
+      padding: 0.35rem 0.6rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    #search:focus {
+      outline: none;
+      border-color: var(--text);
+    }
+
+    .count {
+      margin: 0.6rem 0 0.25rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .results {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .results li {
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .piece-title { font-weight: 600; }
+
+    a.piece-title {
+      color: var(--text);
+      text-decoration: underline;
+      text-decoration-color: var(--line);
+      text-underline-offset: 0.2em;
+    }
+
+    a.piece-title:hover { text-decoration-color: var(--text); }
+
+    .piece-composer,
+    .piece-voices { color: var(--muted); }
+
+    .piece-meta {
+      margin-top: 0.1rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .piece-meta span + span::before {
+      content: ' · ';
+    }
+
+    .piece-meta a { color: inherit; }
+
+    /* ---------- suggest a piece ---------- */
+    .suggest {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .suggest p { margin: 0 0 0.75rem; font-size: 0.75rem; }
+
+    .suggest label {
+      display: block;
+      margin-bottom: 0.6rem;
+      font-size: 0.75rem;
+    }
+
+    .suggest .hint { color: var(--muted); }
+
+    .suggest input {
+      display: block;
+      width: 100%;
+      margin-top: 0.2rem;
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.3rem 0.55rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .suggest input:focus { outline: none; border-color: var(--text); }
+
+    .suggest .trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
+
+    .suggest-send {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.75rem;
+    }
+
+    .suggest button,
+    .suggest button:hover,
+    .suggest button:focus,
+    .suggest button:active {
+      margin: 0;
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.8rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .suggest button:hover { border-color: var(--text); }
+    .suggest button:disabled { opacity: 0.5; cursor: default; }
+
+    .more,
+    .more:hover,
+    .more:focus,
+    .more:active {
+      display: block;
+      margin: 1rem auto 0;
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.8rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html" class="back">&larr; home</a>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+    <main>
+      <h1>Choral Repertoire Search</h1>
+    </main>
+  </div>
+
+  <div class="page">
+    <p class="small intro">Search by title, composer, or topic — try <em>birds</em>, <em>gratitude</em>, or <em>canon</em>.</p>
+    <div class="filters">
+      <h2 class="filter-heading">Voices</h2>
+      <div class="filter-buttons" id="voice-filters">
+        <button type="button" data-filter="upper" aria-pressed="false">upper voices</button>
+        <button type="button" data-filter="lower" aria-pressed="false">lower voices</button>
+        <button type="button" data-filter="mixed" aria-pressed="false">mixed chorus</button>
+        <button type="button" data-filter="children" aria-pressed="false">children's choir</button>
+        <button type="button" data-filter="sab" aria-pressed="false">SAB</button>
+        <button type="button" data-filter="unison" aria-pressed="false">unison</button>
+        <button type="button" data-filter="2part" aria-pressed="false">2-part</button>
+      </div>
+    </div>
+    <input id="search" type="search" placeholder="search…" aria-label="Search repertoire" autocomplete="off">
+    <p class="count" id="count" role="status" aria-live="polite"></p>
+    <ul class="results" id="results"></ul>
+    <button class="more" id="more" type="button" hidden>show more</button>
+
+    <form class="suggest" id="suggest">
+      <h2 class="filter-heading">Suggest a piece</h2>
+      <p class="small">Know a piece that belongs here? Send it in. It'll be looked up and checked, then added to the list.</p>
+      <label>Title <input name="title" type="text" maxlength="200" required></label>
+      <label>Composer / arranger <input name="composer" type="text" maxlength="200" required></label>
+      <label>Tags <span class="hint">— topics, moods, anything that might help someone find it</span>
+        <input name="tags" type="text" maxlength="500" placeholder="e.g. rivers, hope, gentle, canon"></label>
+      <!-- leave empty: catches bots that fill in every field -->
+      <input name="website" type="text" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="suggest-send">
+        <button type="submit">send</button>
+        <span id="suggest-status" role="status" aria-live="polite"></span>
+      </div>
+    </form>
+  </div>
+
+<script src="repertoire-data.js"></script>
+<script>
+(() => {
+  const PAGE = 100;   // how many results to draw at a time
+  const input = document.getElementById('search');
+  const list = document.getElementById('results');
+  const count = document.getElementById('count');
+  const more = document.getElementById('more');
+
+  // Lowercase and strip accents so "hafez" finds "Hâfez"
+  const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  const pieces = window.REPERTOIRE.map(p => ({
+    ...p,
+    title: fold(p.t),
+    composer: fold(p.c),
+    tags: fold(p.k + ' ' + p.v.join(' ')),   // voice parts are searchable too
+  })).sort((a, b) => a.t.localeCompare(b.t));
+
+  let matches = pieces;
+  let shown = 0;
+
+  // Voice filters: a piece shows if it fits any selected button
+  const filterBtns = [...document.querySelectorAll('#voice-filters button')];
+  const activeFilters = () =>
+    filterBtns.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.filter);
+
+  // Every word typed must appear somewhere; title and composer hits rank above tag hits
+  function search(q) {
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    const on = activeFilters();
+    const pool = on.length ? pieces.filter(p => on.some(f => p.f.includes(f))) : pieces;
+    if (!words.length) return pool;
+    const scored = [];
+    for (const p of pool) {
+      let score = 0;
+      for (const w of words) {
+        if (p.title.includes(w)) score += 3;
+        else if (p.composer.includes(w)) score += 2;
+        else if (p.tags.includes(w)) score += 1;
+        else { score = -1; break; }
+      }
+      if (score > 0) scored.push([score, p]);
+    }
+    return scored.sort((a, b) => b[0] - a[0]).map(s => s[1]);
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function row(p) {
+    const li = el('li');
+    if (p.p) {
+      const a = el('a', 'piece-title', p.t);
+      a.href = p.p;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      li.append(a);
+    } else {
+      li.append(el('span', 'piece-title', p.t));
+    }
+    if (p.c) li.append(' — ', el('span', 'piece-composer', p.c));
+    if (p.v && p.v.length) li.append(el('span', 'piece-voices', ' · ' + p.v.join(' · ')));
+
+    const meta = el('div', 'piece-meta');
+    if (p.y) meta.append(el('span', '', String(p.y)));
+    if (p.d) meta.append(el('span', '', '~' + p.d));
+    if (meta.childNodes.length) li.append(meta);
+    return li;
+  }
+
+  function drawMore() {
+    const next = matches.slice(shown, shown + PAGE);
+    list.append(...next.map(row));
+    shown += next.length;
+    more.hidden = shown >= matches.length;
+  }
+
+  function update() {
+    list.replaceChildren();
+    shown = 0;
+    // Nothing shows until someone searches (or picks a voice filter)
+    if (!input.value.trim() && !activeFilters().length) {
+      matches = [];
+      more.hidden = true;
+      count.textContent = `${pieces.length.toLocaleString()} pieces to search`;
+      return;
+    }
+    matches = search(input.value);
+    const n = matches.length;
+    count.textContent = `${n} ${n === 1 ? 'piece' : 'pieces'}`;
+    drawMore();
+  }
+
+  input.addEventListener('input', update);
+  filterBtns.forEach(b => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    update();
+  }));
+  more.addEventListener('click', drawMore);
+  update();
+})();
+</script>
+<script>
+// "Suggest a piece" → Google Form (saved as a row in a sheet in Rebecca's Drive)
+(() => {
+  // Fill these in from the Google Form: the form's ID and each question's entry number
+  const FORM_ID = '1FAIpQLSdpkKvu-kRbdFzjoYFJn3w-I93XvbF3V1imD4yujjJrApQQTQ';   // "Choral database suggestions"
+  const ENTRY = { title: 'entry.1132993601', composer: 'entry.1290428349', tags: 'entry.2112867311' };
+
+  const form = document.getElementById('suggest');
+  const status = document.getElementById('suggest-status');
+  const btn = form.querySelector('button');
+  const say = msg => { status.textContent = msg; };
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    const data = new FormData(form);
+    if (data.get('website')) return;   // a bot filled in the hidden field
+    if (!FORM_ID) { say('Suggestions open soon!'); return; }
+
+    const body = new URLSearchParams();
+    for (const k of ['title', 'composer', 'tags']) body.append(ENTRY[k], String(data.get(k)).trim());
+
+    btn.disabled = true;
+    say('Sending…');
+    try {
+      // Google Forms doesn't allow reading the reply from another site, so this can't
+      // confirm it was saved; a network failure still lands in the catch below.
+      await fetch(`https://docs.google.com/forms/d/e/${FORM_ID}/formResponse`, {
+        method: 'POST',
+        mode: 'no-cors',
+        body
+      });
+      form.reset();
+      say("Thanks! It'll show up once it's been checked.");
+    } catch (err) {
+      say("Couldn't send — try again?");
+      console.error('suggestion failed:', err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+<script>
+// light / dark toggle, same as the blog
+(() => {
+  const root = document.documentElement;
+  const btn = document.querySelector('.theme-toggle');
+  const isDark = () => root.dataset.theme === 'dark';
+  const show = () => {
+    btn.textContent = isDark() ? '☼' : '☾';
+    btn.title = isDark() ? 'Light mode' : 'Dark mode';
+  };
+  btn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>
