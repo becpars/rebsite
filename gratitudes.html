@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Annapurna+SIL:wght@400;700&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
   <link rel="stylesheet" href="style.css">
+  <style>.highlight { cursor: pointer; }</style>
 </head>
 <body>
   <div class="wrap">
@@ -214,18 +215,49 @@
     }
   }
 
-  function showNext() {
+  // Every quote shown so far, so the left arrow can step back through them
+  const history = [];
+  let pos = -1;
+
+  function show(i) {
     if (current >= 0) highlights[current].classList.remove('active');
-    if (idx >= order.length) shuffle();
-    current = order[idx++];
+    current = i;
     place(highlights[current]);
     highlights[current].classList.add('active');
+  }
+
+  function showNext() {
+    if (pos < history.length - 1) {
+      show(history[++pos]);
+      return;
+    }
+    if (idx >= order.length) shuffle();
+    history.push(order[idx++]);
+    show(history[++pos]);
+  }
+
+  function showPrev() {
+    if (pos > 0) show(history[--pos]);
   }
 
   shuffle();
   showNext();
 
   btn.addEventListener('click', showNext);
+  highlights.forEach(h => h.addEventListener('click', showNext));
+
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // Enter on a focused link or button already does its own thing
+    if (e.key === 'Enter' && e.target.closest('a, button')) return;
+    if (e.key === 'Enter' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      showNext();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      showPrev();
+    }
+  });
 })();
 
 </script>
