@@ -608,7 +608,7 @@
         <li>While dragging a singer, drop them behind the choir (offstage) or beside the conductor (soloist). Drag a soloist's box to move it.</li>
         <li>Drag the conductor to move them; they click onto the center line when they get close.</li>
         <li>Click a singer for their preferences (row, next to, not next to, section edge), a chair, or to remove them.</li>
-        <li><b>stage objects</b> opens a menu you can drag around. Click an object to add it, or drag it onto the chart; to remove it, click its × or select it and press Delete (or drag it off the chart). Drag the corner of an obstruction or the podium to resize, the piano's ↻ to turn it, and double-click a guest to name them.</li>
+        <li><b>stage objects</b> opens a menu you can drag around. Click an object to add it, or drag it onto the chart; to remove it, click its × or select it and press Delete (or drag it off the chart). Drag the corner of an obstruction or the podium to resize, the piano's ↻ to turn it, and double-click a person to name them.</li>
         <li>Drop a <b>chair</b> on a singer who needs one, or anywhere on the stage.</li>
         <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
         <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
@@ -671,7 +671,7 @@
           <button class="palette obj" type="button" data-kind="stand">music stand</button>
           <button class="palette obj" type="button" data-kind="drums">drum</button>
           <button class="palette obj" type="button" data-kind="podium">podium</button>
-          <button class="palette obj" type="button" data-kind="guest">guest artist</button>
+          <button class="palette obj" type="button" data-kind="guest">person</button>
           <button class="palette obj" type="button" data-kind="piano">piano</button>
         </div>
       </div>
@@ -2560,8 +2560,8 @@
     else if (e.key === 'Escape') unpickStage();
   });
 
-  // ---------- stage props: mic stands, music stands, drums, guest artists, pianos ----------
-  const PROP_NAME = { chair: 'chair', mic: 'mic stand', stand: 'music stand', drums: 'drum', guest: 'guest artist', piano: 'piano' };
+  // ---------- stage props: chairs, mic stands, music stands, drums, people, pianos ----------
+  const PROP_NAME = { chair: 'chair', mic: 'mic stand', stand: 'music stand', drums: 'drum', guest: 'person', piano: 'piano' };
   // icons drawn in a 32 × 32 box centred on 0,0, in the current text colour
   const PROP_ICON = {
     chair: `<path d="M -13 -2 V 6 Q -13 10 -9 10 H 9 Q 13 10 13 6 V -2" fill="none" stroke="var(--chair)" stroke-width="3" stroke-linecap="round"/>
@@ -2596,7 +2596,7 @@
   ];
 
   function drawProp(o) {
-    const label = o.kind === 'guest' ? (o.label || 'guest') : '';
+    const label = o.kind === 'guest' ? (o.label || '') : '';   // a person has no words on them unless they've been named
     // props follow the choir, so keep them inside the chart if it has changed shape
     const [px, py] = clampProp(o.x, o.y + anchorY, sizeOf(o.kind));
     const g = el('g', { class: 'prop ' + o.kind + (stageSel === o ? ' selected' : ''), transform: `translate(${px.toFixed(1)} ${py.toFixed(1)})`, tabindex: 0, role: 'img',
@@ -2693,7 +2693,7 @@
       g.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r') { e.preventDefault(); rotate(); } });
     }
     if (o.kind === 'guest') g.addEventListener('dblclick', () => {
-      const name = prompt('Name this guest artist:', o.label || '');
+      const name = prompt('Name this person:', o.label || '');
       if (name != null) { remember(); o.label = name.trim().slice(0, 30); draw(); }
     });
     g.addEventListener('keydown', e => {
