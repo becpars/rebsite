@@ -491,9 +491,15 @@
     .bubble-head .sw { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--dot); flex: none; }
     .bubble-head strong { font-size: 0.8rem; }
     .bubble-head .part { color: var(--muted); }
+    .bubble-head .part-wrap { position: relative; display: inline-flex; align-items: center; }
+    .bubble-head .part-select { -webkit-appearance: none; appearance: none; font: inherit; font-size: 0.72rem; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 0 1.15rem 0 0.2rem; cursor: pointer; max-width: 7rem; }
+    .bubble-head .part-select:hover, .bubble-head .part-select:focus-visible { border-color: var(--line); color: var(--text); }
+    .bubble-head .part-pencil { position: absolute; right: 0.25rem; font-size: 0.8rem; line-height: 1; color: var(--muted); pointer-events: none; transform: scaleX(-1); }   /* pencil points left */
+    .bubble-head .part-wrap:hover .part-pencil { color: var(--text); }
     .bubble-notes { margin: -0.1rem 0 0.5rem; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
     .page .bubble .note-pencil, .page .bubble .note-pencil:hover, .page .bubble .note-pencil:focus { padding: 0 0.25rem; border-color: transparent; font-size: 0.8rem; line-height: 1; color: var(--muted); vertical-align: baseline; }
     .page .bubble .note-pencil:hover { color: var(--text); }
+    .page .bubble .note-pencil { display: inline-block; transform: scaleX(-1); }   /* matches the part pencil */
     .page .bubble .note-add, .page .bubble .note-add:hover, .page .bubble .note-add:focus { display: block; margin: -0.1rem 0 0.5rem; padding: 0; border: none; font-size: 0.72rem; color: var(--muted); opacity: 0.6; text-align: left; }
     .page .bubble .note-add:hover, .page .bubble .note-add:focus-visible { opacity: 1; }
     .note-edit-row { display: flex; align-items: flex-start; gap: 0.3rem; margin: -0.1rem 0 0.5rem; }
@@ -1288,7 +1294,8 @@
     podium: podium && { ...podium },
     obstacles: obstacles.map(o => ({ ...o })),
     conductor: { ...conductor },
-    removed: new Map(removed)
+    removed: new Map(removed),
+    records: records.map(r => r.slice())
   });
   function remember() { undoStack.push(snapshot()); $('undo').disabled = false; }
 
@@ -1376,6 +1383,15 @@
     areas.offstage.push(p);
     draw();
   }
+  function setPart(name, label) {
+    const col = +$('column').value, r = records.find(rec => nameOf(rec) === name);
+    if (!r || !label || (r[col] || '').trim() === label) return;
+    const snap = snapshot();
+    r[col] = label;
+    arrange();   // the singer joins their new section (this clears undo, so add this step back)
+    undoStack.push(snap); $('undo').disabled = false;
+  }
+
   function setChair(name, on) {
     if (chairs.has(name) === on) return;
     remember();
@@ -1515,8 +1531,9 @@
 
   function undoSwap() {
     if (!undoStack.length) return;
-    ({ seats, placed, areas, chairs, removed, props, podium, obstacles, conductor } = undoStack.pop());
+    ({ seats, placed, areas, chairs, removed, props, podium, obstacles, conductor, records } = undoStack.pop());
     $('undo').disabled = !undoStack.length;
+    buildGroups(everyone().filter(p => !p.rest));   // a part change may be undone: sections and colours follow
     draw();
   }
   function clearUndo() { undoStack.length = 0; $('undo').disabled = true; }
@@ -1711,7 +1728,16 @@
     // header
     const sw = h('span', { className: 'sw' }); sw.style.setProperty('--dot', groupColor(p.ci));
     const x = h('button', { type: 'button', className: 'x', textContent: '×', title: 'Close', 'aria-label': 'Close', onclick: () => select(p.name) });
-    const head = h('div', { className: 'bubble-head' }, sw, h('strong', { textContent: p.name }), h('span', { className: 'part', textContent: p.raw }), x);
+    // their part: pick from the parts already in this column (no typing, so no accidental new sections)
+    const partPick = role(h('select', { className: 'part-select', title: 'Change part', 'aria-label': `${p.name}'s part` }), 'part');
+    const choices = groups.slice().sort((a, b) => a.ci - b.ci);
+    if (!choices.some(g => g.key === p.group)) partPick.append(h('option', { value: '', textContent: '—', disabled: true }));
+    choices.forEach(g => partPick.append(h('option', { value: g.label, textContent: g.label })));
+    partPick.value = choices.find(g => g.key === p.group)?.label ?? '';
+    partPick.onchange = () => setPart(p.name, partPick.value);
+    // a pencil instead of the usual dropdown arrow (it sits over the dropdown, so clicking it opens it too)
+    const partWrap = h('span', { className: 'part-wrap' }, partPick, h('span', { className: 'part-pencil', textContent: '✎', 'aria-hidden': 'true' }));
+    const head = h('div', { className: 'bubble-head' }, sw, h('strong', { textContent: p.name }), partWrap, x);
     let note;
     if (noteEditing === p.name) {
       // typing: Enter or ✓ saves, Shift+Enter starts a new line, Escape cancels
