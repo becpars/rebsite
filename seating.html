@@ -722,7 +722,7 @@
         <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
         <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
         <li><b>shuffle</b> mixes singers up within their sections, still keeping their preferences.</li>
-        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg) or one for every piece in <b>Seat by</b>, the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences and chairs, to load again later.</li>
+        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg) or one for every piece in <b>Seat by</b>, the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences, chairs and seats: import it again later and the chart comes back exactly as it was. Your chart is also kept in this browser, so a refresh won't lose it.</li>
       </ul>
     </div>
     <main>
@@ -830,7 +830,7 @@
             <button type="button" data-fmt="png-all" class="every" title="One picture for each piece in Seat by, in a .zip">png, every piece (.zip)</button>
             <button type="button" data-fmt="xlsx">excel</button>
             <button type="button" data-fmt="csv">csv</button>
-            <button type="button" data-fmt="roster" title="Your spreadsheet with everyone's preferences and chairs filled in, to load again later">roster + preferences (csv)</button>
+            <button type="button" data-fmt="roster" title="Your spreadsheet with everyone's preferences, chairs and seats filled in: import it again to get this exact chart back">roster + preferences (csv)</button>
           </div>
         </div>
       </div>
@@ -1019,7 +1019,85 @@
       row[at.chair] = chairs.has(name) ? 'yes' : '';
       return row;
     });
+    // the whole chart (who sits where, stage objects, settings) rides along in one cell, so importing this file brings it all back
+    let chartAt = head.findIndex(h => isChartHead(h.toLowerCase()));
+    if (chartAt < 0) chartAt = head.push(CHART_HEAD) - 1;
+    const st = chartState();
+    let json = JSON.stringify(st);
+    if (json.length > 32000) json = JSON.stringify({ ...st, props: st.props.filter(o => !o.img) });   // too big for a spreadsheet cell: leave out uploaded pictures
+    const firstSinger = out.findIndex((row, i) => nameOf(records[i]));
+    out.forEach((row, i) => { row[chartAt] = i === firstSinger ? json : ''; });
     saveCSV([head, ...out], `${fileBase()}-roster.csv`);
+  }
+
+  // ---------- saving the chart: in the roster file, and in the browser so a refresh keeps it ----------
+  const CHART_HEAD = 'Seating chart (leave as is)';
+  const isChartHead = h => /^seating chart\b/.test(h);
+  const round = v => typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v;
+  function chartState() {
+    const names = list => list.map(p => p.name);
+    return {
+      v: 1,
+      col: $('column').selectedOptions[0]?.textContent || '',
+      show, rows: $('rows').value, grouping: $('grouping').value, locked, layout,
+      seats: seats.map(st => Object.fromEntries(Object.entries(st).map(([k, v]) => [k, round(v)]))),
+      placed: placed.map(p => p ? p.name : null),
+      areas: { offstage: names(areas.offstage), soloL: names(areas.soloL), soloR: names(areas.soloR) },
+      removed: [...removed.keys()],
+      props, podium, obstacles, conductor, anchorY: round(anchorY), areaShift, offHidden, showCenter
+    };
+  }
+  // Put a saved chart back. Parts come from the spreadsheet, so edits made there (a new part, a new singer) still count.
+  function restoreChart(st) {
+    if (!st || !Array.isArray(st.seats) || !Array.isArray(st.placed) || st.seats.length !== st.placed.length) return false;
+    const sel = $('column'), opt = [...sel.options].find(o => o.textContent === st.col);
+    if (opt) sel.value = opt.value;
+    if (BOX[st.show]) {
+      show = st.show;
+      $('show').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.show === show)));
+    }
+    if (st.grouping) $('grouping').value = st.grouping;
+    if (st.rows) $('rows').value = st.rows;
+    layout = Array.isArray(st.layout) ? st.layout : [];
+    const roster = new Set(records.map(nameOf).filter(Boolean));
+    const who = n => roster.has(n) ? { name: n } : null;
+    seats = st.seats;
+    placed = st.placed.map(n => n ? who(n) : null);
+    areas = { offstage: [], soloL: [], soloR: [] };
+    Object.keys(areas).forEach(k => { areas[k] = (st.areas?.[k] || []).map(who).filter(Boolean); });
+    removed = new Map((st.removed || []).filter(n => roster.has(n)).map(n => [n, { name: n }]));
+    props = st.props || [];
+    podium = st.podium || null;
+    obstacles = st.obstacles || [];
+    conductor = st.conductor || { dx: 0, dy: 0 };
+    anchorY = st.anchorY || 0;
+    Object.keys(areaShift).forEach(k => Object.assign(areaShift[k], st.areaShift?.[k]));
+    offHidden = !!st.offHidden;
+    showCenter = !!st.showCenter;
+    $('center-line').setAttribute('aria-pressed', String(showCenter));
+    selected = null; stageSel = null;
+    recolor();   // everyone gets their part for this piece (and anyone new waits offstage)
+    setLocked(!!st.locked);
+    if (!locked) {
+      const col = +sel.value, skipped = records.filter(r => nameOf(r) && !readPart(r[col] || '')).map(nameOf);
+      $('unseated').textContent = skipped.length ? `Not seated (no part in "${headers[col]}"): ${skipped.join(', ')}` : '';
+    }
+    clearUndo();
+    return true;
+  }
+  const SAVE_KEY = 'seating-chart';
+  let saveTimer = null, savePaused = false;
+  function saveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      if (savePaused || !records.length) return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          headers, records, loadedName, introHidden: $('intro').hidden, chart: chartState(),
+          prefs: [...prefs], chairs: [...chairs], notes: [...notes], notesEdited: [...notesEdited]
+        }));
+      } catch (e) {}   // private window or full storage: the page still works, it just won't remember
+    }, 400);
   }
 
   function load(text, fileName) {
@@ -1059,7 +1137,7 @@
       if (text && nameOf(r)) notes.set(nameOf(r), text);
     });
     const prefIdx = Object.values(prefCols);
-    const cols = headers.map((h, i) => i).filter(i => !used.includes(i) && !isNote(lower[i]) && !prefIdx.includes(i)
+    const cols = headers.map((h, i) => i).filter(i => !used.includes(i) && !isNote(lower[i]) && !prefIdx.includes(i) && !isChartHead(lower[i])
       && (headers[i] || records.some(r => (r[i] || '').trim())));
     if (!cols.length) { $('error').textContent = 'Add at least one column of voice parts (like S1, A2, T, B).'; return; }
 
@@ -1077,6 +1155,10 @@
     const count = records.filter(r => nameOf(r)).length;
     $('rows').value = count <= 8 ? 1 : count <= 24 ? 2 : count <= 50 ? 3 : 4;
     arrange();
+    // a roster saved from this page: put everyone back exactly where they were
+    const chartAt = lower.findIndex(isChartHead);
+    const cell = chartAt < 0 ? '' : records.map(r => (r[chartAt] || '').trim()).find(v => v.startsWith('{'));
+    if (cell) { try { restoreChart(JSON.parse(cell)); } catch (e) { console.error('saved chart unreadable:', e); } }
   }
 
   // ---------- arranging ----------
@@ -1740,6 +1822,7 @@
   }
 
   function renderPanel() {
+    saveSoon();
     const panel = $('prefs');
     const i = placed.findIndex(p => p && p.name === selected);
     if (!selected || i < 0) { panel.hidden = true; panel.replaceChildren(); return; }
@@ -2051,6 +2134,7 @@
   }
 
   function draw() {
+    saveSoon();
     const svg = $('chart');
     hideTip();
     svg.replaceChildren();
@@ -3710,6 +3794,7 @@
       seats, placed, areas, removed, anchorY, undo: undoStack.slice(), undoOff: $('undo').disabled,
       rows: $('rows').value, unseated: $('unseated').textContent, error: $('error').textContent
     };
+    savePaused = true;
     const current = await chartPicture();
     const pages = [];
     try {
@@ -3735,10 +3820,28 @@
       undoStack.length = 0; undoStack.push(...saved.undo);
       $('undo').disabled = saved.undoOff;
       buildGroups(everyone().filter(p => !p.rest));
+      savePaused = false;
       draw();
     }
     return pages;
   }
+
+  // ---------- pick up where they left off (after a refresh) ----------
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (saved?.headers?.length && saved.records?.length) {
+      load([saved.headers, ...saved.records], saved.loadedName || '');
+      if (!$('error').textContent) {
+        restoreChart(saved.chart);
+        prefs.clear(); (saved.prefs || []).forEach(([name, pr]) => prefs.set(name, pr));
+        chairs = new Set(saved.chairs || []);
+        notes.clear(); (saved.notes || []).forEach(([name, text]) => notes.set(name, text));
+        notesEdited.clear(); (saved.notesEdited || []).forEach(name => notesEdited.add(name));
+        if (saved.introHidden) $('intro').hidden = true;
+        draw();
+      }
+    }
+  } catch (e) { console.error('saved chart unreadable:', e); }
 })();
 </script>
 <script>
