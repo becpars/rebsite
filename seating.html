@@ -1,0 +1,2831 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seating Chart Generator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply a saved light/dark choice before the page paints (shared with the blog)
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --line: rgba(26, 39, 68, 0.25);
+      --line-soft: rgba(26, 39, 68, 0.1);
+      --field: rgba(255, 255, 255, 0.55);
+      /* section colours */
+      --sop: #c9607a;
+      --alt: #c98a2e;
+      --ten: #4f9468;
+      --bas: #4a6fb0;
+      --oth: #8a8a8a;
+      /* one colour per part group (S1, S2, A1…), in order */
+      --g0: #c9607a; --g1: #c98a2e; --g2: #4f9468; --g3: #4a6fb0; --g4: #8e5bb0;
+      --g5: #3a9499; --g6: #b5603a; --g7: #8a8f3a; --g8: #6b7280; --g9: #b04f95;
+      --rest: #b3b5ba;   /* a singer with no part in this piece */
+      --seat-text: #fffdf8;
+      --pick: #1a2744;
+      --chair: #8b5a2b;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --text: #b2ab9f;
+      --muted: #7f889c;
+      --bg: #252c3c;
+      --accent: #cfc8bb;
+      --line: rgba(178, 171, 159, 0.25);
+      --line-soft: rgba(178, 171, 159, 0.12);
+      --field: rgba(0, 0, 0, 0.15);
+      --sop: #b5697c;
+      --alt: #b38a4c;
+      --ten: #5f9473;
+      --bas: #6380b3;
+      --oth: #7d7d7d;
+      --g0: #b5697c; --g1: #b38a4c; --g2: #5f9473; --g3: #6380b3; --g4: #9572b0;
+      --g5: #55a0a4; --g6: #b3714f; --g7: #9a9e55; --g8: #858b96; --g9: #b0679a;
+      --rest: #4a4d54;
+      --seat-text: #1e2432;
+      --pick: #cfc8bb;
+      --chair: #c08a55;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: "IBM Plex Mono", "Courier New", monospace;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .help-btn,
+    .help-btn:hover,
+    .help-btn:focus {
+      position: absolute;
+      top: 1.6rem;
+      right: 3.6rem;
+      width: 1.6rem;
+      height: 1.6rem;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .help-btn[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .help {
+      position: absolute;
+      top: 3.8rem;
+      right: 1.5rem;
+      z-index: 20;
+      width: min(380px, calc(100vw - 32px));
+      padding: 0.6rem 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+    .help[hidden] { display: none; }
+    .help ul { margin: 0; padding-left: 1.1rem; }
+    .help li { margin: 0.3rem 0; }
+
+    .theme-toggle,
+    .theme-toggle:hover,
+    .theme-toggle:focus,
+    .theme-toggle:active {
+      position: absolute;
+      top: 1.6rem;
+      right: 1.5rem;
+      margin: 0;
+      padding: 0.25rem 0.5rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover { color: var(--accent); }
+
+    .wrap {
+      position: relative;
+      left: auto;
+      top: auto;
+      transform: none;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 0;
+      text-align: left;
+    }
+
+    .wrap h1 {
+      font-size: 1.2rem;
+      margin: 0.25rem 0 0;
+    }
+
+    .page {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      font-size: 0.85rem;
+    }
+
+    .intro {
+      max-width: 640px;
+      margin: 0.25rem 0 1rem;
+      font-size: 0.75rem;
+    }
+
+    .intro code { font-size: 0.95em; }
+
+    /* ---------- controls ---------- */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.25rem;
+      align-items: end;
+      margin-bottom: 1rem;
+      font-size: 0.75rem;
+    }
+
+    .controls label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      color: var(--muted);
+    }
+
+    .controls select,
+    .controls input[type="number"] {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.4rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .controls input[type="number"] { width: 4rem; }
+
+    .controls .show {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      color: var(--muted);
+    }
+    .seg { display: inline-flex; }
+    .page .seg button,
+    .page .seg button:hover,
+    .page .seg button:focus,
+    .page .seg button:active {
+      border-radius: 0;
+      margin-left: -1px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.75rem;
+    }
+    .page .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+    .page .seg button:last-child { border-radius: 0 6px 6px 0; }
+    .page .seg button[aria-pressed="true"] {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      position: relative;
+    }
+
+    .page button,
+    .page button:hover,
+    .page button:focus,
+    .page button:active,
+    .file-btn {
+      margin: 0;
+      font: inherit;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.8rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .page button:hover,
+    .file-btn:hover { border-color: var(--text); }
+
+    .file-btn input { display: none; }
+
+    .load {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      font-size: 0.75rem;
+    }
+
+    .load .muted { color: var(--muted); }
+
+    #chart-area[hidden] { display: none; }
+
+    /* ---------- chart ---------- */
+    /* The legend is a little map of the choir: one lane per band, back at the top, front at the bottom */
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin: 0 0 0.75rem;
+      font-size: 0.75rem;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* label | centred chips | matching spacer, so the chips sit in the true centre */
+    .lane { display: grid; grid-template-columns: 2.6rem 1fr 2.6rem; align-items: center; gap: 0.5rem; }
+    .lane-label { color: var(--muted); font-size: 0.7rem; }
+    .lane-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.4rem 0.6rem;
+      min-height: 1.6rem;
+    }
+    /* empty lanes behind and in front: only visible as drop targets while dragging */
+    .lane.new .lane-chips {
+      min-height: 1rem;
+      border: 1px dashed transparent;
+      border-radius: 6px;
+    }
+    .legend.dragging .lane.new .lane-chips { border-color: var(--line); }
+    .page .legend .chip,
+    .page .legend .chip:hover,
+    .page .legend .chip:focus,
+    .page .legend .chip:active {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--text);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .legend .chip .swatch {
+      padding: 0.25em 0.6em;
+      border-radius: 6px;
+      background: var(--dot);
+      color: var(--seat-text);
+      font-weight: 600;
+    }
+    .page .legend .chip:focus-visible .swatch { outline: 2px solid var(--pick); outline-offset: 2px; }
+    .page .legend .chip.dragging { opacity: 0.5; cursor: grabbing; }
+    /* how many singers, shown on hover */
+    .page .legend .chip { position: relative; }
+    .legend .chip::after {
+      content: attr(data-count);
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.2rem 0.45rem;
+      border-radius: 4px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.7rem;
+      font-weight: 400;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s;
+      z-index: 2;
+    }
+    .legend .chip:hover::after,
+    .legend .chip:focus-visible::after { opacity: 1; }
+    .legend.dragging .chip::after { opacity: 0; }
+    .drag-hint { margin: 0 0 0.35rem; text-align: center; color: var(--muted); font-size: 0.7rem; }
+    .total { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--muted); }
+
+    #chart {
+      display: block;
+      overflow: visible;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+
+    .chart-box { position: relative; z-index: 1; }   /* above the section tags, so the offstage box can show over them mid-drag */
+    .chart-box.zoomed { overflow-x: auto; overflow-y: hidden; }
+    /* sits at the right end of the line with the note above the section tags, taking no space of its own */
+    .zoom { position: relative; height: 0; display: flex; justify-content: flex-end; align-items: flex-start; gap: 0.3rem; z-index: 2; }
+    .zoom button { position: relative; top: -0.3rem; }
+    .page .zoom button,
+    .page .zoom button:hover,
+    .page .zoom button:focus { width: 1.8rem; padding: 0.1rem 0; font-size: 0.9rem; line-height: 1.2; }
+    .seat { cursor: pointer; outline: none; }
+    .seat rect { stroke: var(--bg); stroke-width: 2; transition: transform 0.12s; }
+    .seat:hover rect, .seat:focus-visible rect { transform: scale(1.12); }
+    .seat.picked rect { stroke: var(--pick); stroke-width: 3; }
+    .seat { touch-action: none; }
+    .seat.dragging { pointer-events: none; opacity: 0.85; }
+    /* find a singer */
+    .controls .find { display: flex; flex-direction: column; gap: 0.2rem; color: var(--muted); width: 12rem; }
+    .controls .find input[type="text"] {
+      font: inherit;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.4rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .controls .find .ta-list { font-size: 0.75rem; }
+    .seat { transition: opacity 0.15s; }
+    .seat.faded { opacity: 0.2; }
+    .seat.found rect { stroke: var(--pick); stroke-width: 3; }
+    .seat.pulse rect { transform-box: fill-box; transform-origin: center; animation: pulse 0.45s ease-in-out 3; }
+    @keyframes pulse { 50% { transform: scale(1.3); } }
+    .seat.drop-target rect { stroke: var(--pick); stroke-width: 3; stroke-dasharray: 5 3; }
+    /* a chair: brown outline round the bottom of the square, with tiny legs */
+    .seat .chair { fill: none; stroke: var(--chair); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    /* the Stage palette and the props on the chart */
+    .stage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: -0.25rem 0 1rem; font-size: 0.75rem; }
+    .stage-title { color: var(--muted); margin-right: 0.2rem; }
+    .page .stage #objects-btn[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    /* the floating "stage objects" menu: a square of tiles you can drag around */
+    .objects {
+      position: fixed;
+      z-index: 15;
+      width: 290px;
+      padding: 0 0.55rem 0.55rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      font-size: 0.72rem;
+    }
+    .objects[hidden] { display: none; }
+    .objects-head { display: flex; align-items: center; padding: 0.4rem 0 0.35rem; color: var(--muted); cursor: move; touch-action: none; user-select: none; }
+    .page .objects-head .x, .page .objects-head .x:hover, .page .objects-head .x:focus { margin-left: auto; padding: 0 0.3rem; border: none; font-size: 1rem; line-height: 1; }
+    .obj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+    .page .obj-grid .obj,
+    .page .obj-grid .obj:hover,
+    .page .obj-grid .obj:focus {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+      aspect-ratio: 1;
+      padding: 0.25rem;
+      font-size: 0.66rem;
+      line-height: 1.15;
+      text-align: center;
+      white-space: normal;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .page .obj-grid .palette { cursor: grab; touch-action: none; }
+    .obj svg { width: 26px; height: 26px; flex: none; color: var(--muted); }
+    .prop { cursor: move; outline: none; touch-action: none; color: var(--muted); }
+    .prop .hit { fill: transparent; stroke: none; }
+    .prop:hover .hit, .prop:focus-visible .hit, .prop.dragging .hit { stroke: var(--line); stroke-dasharray: 3 3; }
+    .prop .rot { cursor: pointer; opacity: 0; transition: opacity 0.12s; }
+    .prop:hover .rot, .prop:focus .rot { opacity: 1; }
+    .prop .rot circle { fill: var(--muted); }
+    .prop .rot text { fill: var(--bg); font-size: 12px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .prop .prop-label { fill: var(--muted); font-size: 10px; text-anchor: middle; pointer-events: none; }
+    .chair-ghost {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+    }
+    .chair-ghost svg { display: block; }
+    .bubble-extra { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--line-soft); }
+    .page .bubble-extra .remove-singer { margin-left: auto; padding: 0.1rem 0.6rem; color: var(--sop); border-color: var(--sop); }
+    .removed { font-size: 0.75rem; color: var(--muted); }
+    .page .actions button { white-space: nowrap; }
+    .page .removed button { padding: 0 0.4rem; font-size: 0.7rem; margin-left: 0.2rem; }
+    /* an empty seat left behind when someone goes offstage or solos */
+    .seat.empty { cursor: default; }
+    .seat.empty rect { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .seat.empty.drop-target rect { stroke: var(--pick); stroke-width: 3; }
+    /* offstage (behind the choir) and soloist spots (either side of the conductor) */
+    .area { display: none; }
+    .area.filled, #chart.dragging-singer .area { display: inline; }
+    .area .zone-bg { fill: var(--bg); pointer-events: none; }
+    .area .zone { fill: var(--line-soft); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+    .area.drop-target .zone { stroke: var(--pick); stroke-width: 2.5; }
+    .area.movable .zone { cursor: move; }
+    .area .area-label { fill: var(--muted); font-size: 11px; text-anchor: middle; pointer-events: none; }
+    .insert-mark { stroke: var(--pick); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+    .seat .pref-dot { fill: var(--seat-text); pointer-events: none; }
+
+    /* preferences bubble for one singer, floating over the chart */
+    .bubble {
+      position: absolute;
+      z-index: 3;
+      width: min(310px, calc(100% - 8px));
+      padding: 0.55rem 0.7rem 0.6rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      font-size: 0.72rem;
+    }
+    .bubble[hidden] { display: none; }
+    .bubble-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; }
+    .bubble-head .sw { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--dot); flex: none; }
+    .bubble-head strong { font-size: 0.8rem; }
+    .bubble-head .part { color: var(--muted); }
+    .page .bubble-head .x,
+    .page .bubble-head .x:hover,
+    .page .bubble-head .x:focus { margin-left: auto; padding: 0 0.35rem; border: none; font-size: 1rem; line-height: 1; }
+    .pref-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; margin: 0.3rem 0; }
+    .pref-row > .lab { width: 4.9rem; flex: none; color: var(--muted); }
+    .pref-row label { display: inline-flex; align-items: center; gap: 0.2rem; }
+    .bubble input[type="text"] {
+      flex: 1;
+      min-width: 6rem;
+      font: inherit;
+      font-size: 0.72rem;
+      padding: 0.12rem 0.35rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    /* type-ahead: suggestions appear under the field once you type */
+    .ta { position: relative; flex: 1; min-width: 6rem; display: flex; }
+    .ta input[type="text"] { width: 100%; }
+    .ta-list {
+      position: absolute;
+      top: calc(100% + 3px);
+      left: 0;
+      right: 0;
+      z-index: 4;
+      margin: 0;
+      padding: 0.2rem 0;
+      list-style: none;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+    .ta-list[hidden] { display: none; }
+    .ta-list li {
+      padding: 0.18rem 0.5rem;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ta-list li b { font-weight: 600; }
+    .ta-list li.active { background: var(--line-soft); }
+    .ta-list .none { color: var(--muted); cursor: default; }
+    .who-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      padding: 0.05rem 0.15rem 0.05rem 0.45rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+    }
+    .mark { font-size: 0.7rem; }
+    .mark.no { color: var(--sop); }
+    .mark.ok { color: var(--ten); }
+    .page .who-chip button,
+    .page .who-chip button:hover,
+    .page .who-chip button:focus { padding: 0 0.25rem; border: none; font-size: 0.8rem; line-height: 1; }
+    .bubble .note { color: var(--muted); font-size: 0.68rem; }
+    .bubble-foot { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.5rem; }
+    .bubble-foot .note { flex: 1; }
+    .page .bubble-foot button { padding: 0.15rem 0.7rem; }
+    .page .bubble-foot .apply:not(:disabled) { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .page button:disabled { opacity: 0.45; cursor: default; }
+    .seat .initials { fill: var(--seat-text); font-size: 16px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .seat .who { display: none; fill: var(--text); font-size: 9px; text-anchor: middle; }
+
+    .tip {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.75rem;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .obstacle { cursor: move; outline: none; touch-action: none; }
+    .obstacle .body { fill: var(--line-soft); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+    .obstacle:focus-visible .body, .obstacle.dragging .body { stroke: var(--pick); stroke-dasharray: none; }
+    .obstacle .label { fill: var(--muted); font-size: 12px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .podium .body { fill: var(--line-soft); stroke: var(--muted); stroke-width: 1.5; cursor: move; }
+    .podium { touch-action: none; }
+    .obstacle .handle, .podium .handle { fill: var(--muted); cursor: nwse-resize; }
+    .obstacle .remove, .podium .remove, .prop .remove { cursor: pointer; }
+    .obstacle .remove circle, .podium .remove circle, .prop .remove circle { fill: var(--muted); }
+    .obstacle .remove:hover circle, .podium .remove:hover circle, .prop .remove:hover circle { fill: var(--text); }
+    .prop .remove { opacity: 0; transition: opacity 0.12s; }
+    .prop:hover .remove, .prop:focus-visible .remove, .prop.selected .remove { opacity: 1; }
+    /* a clicked stage object: Delete (or its ×) removes it */
+    .prop.selected .hit { stroke: var(--pick); stroke-width: 1.5; stroke-dasharray: none; }
+    .obstacle.selected .body, .podium.selected .body { stroke: var(--pick); stroke-width: 2; stroke-dasharray: none; }
+    .obstacle .remove text, .podium .remove text, .prop .remove text { fill: var(--bg); font-size: 13px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .conductor .figure { fill: var(--muted); }
+    .conductor { cursor: move; outline: none; touch-action: none; }
+    .conductor .hit { fill: transparent; }
+    .conductor:focus-visible .hit { stroke: var(--pick); stroke-dasharray: 3 3; }
+    .center-line.snapped { stroke: var(--pick); opacity: 0.9; }
+    .center-line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 7 5; opacity: 0.55; pointer-events: none; }
+    .page .stage #center-line[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .page .controls #lock { font-size: 0.75rem; }
+    .page .controls #lock[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .controls label:has(:disabled) { opacity: 0.45; }
+    .page .legend.locked .chip { cursor: default; }
+    .prop.dragging { pointer-events: none; }
+    .conductor .limb { stroke: var(--muted); stroke-width: 3.5; stroke-linecap: round; fill: none; }
+    .conductor .baton { stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; }
+    .conductor .stand { fill: var(--line); }
+
+    .hint, .unseated {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .error { color: var(--sop); font-size: 0.75rem; }
+
+    @media print {
+      body { background: #fff; }
+      .chart-box { width: auto !important; margin: 0 !important; overflow: visible !important; }
+      #chart { width: 100% !important; }
+      .objects, .zoom, .wrap, .intro, .load, .controls, .stage, .hint, .actions, .theme-toggle { display: none !important; }
+      .page { max-width: none; padding: 0; }
+      .seat.faded { opacity: 1; }
+      .seat.found rect { stroke: var(--bg); stroke-width: 2; }
+      .area .zone { fill: none; }
+      .seat.empty { display: none; }
+      .prop .rot, .tip, .obstacle .handle, .obstacle .remove, .podium .handle, .podium .remove, .prop .remove, .drag-hint, .lane.new, .bubble, .seat .pref-dot { display: none !important; }
+      #chart:not(.names) .seat .who { display: inline; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html" class="back">&larr; home</a>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+    <button class="help-btn" id="help-btn" type="button" aria-label="Tips" aria-expanded="false" aria-controls="help">?</button>
+    <div class="help" id="help" hidden role="dialog" aria-label="Tips">
+      <ul>
+        <li>Start with <b>download a template</b>, or load any CSV with a Name column and columns of parts (S1, Alto 2, T, Bass II…). Your file never leaves your computer.</li>
+        <li>Drag the colored section tags to move sections left, right, behind or in front.</li>
+        <li>Drag a singer onto someone to swap them, or onto the edge of a square to slide them in. <b>undo swap</b> or Ctrl/Cmd+Z goes back.</li>
+        <li>While dragging a singer, drop them behind the choir (offstage) or beside the conductor (soloist). Drag a soloist's box to move it.</li>
+        <li>Drag the conductor to move them; they click onto the center line when they get close.</li>
+        <li>Click a singer for their preferences (row, next to, not next to, section edge), a chair, or to remove them.</li>
+        <li><b>stage objects</b> opens a menu you can drag around. Click an object to add it, or drag it onto the chart; to remove it, click its × or select it and press Delete (or drag it off the chart). Drag the corner of an obstruction or the podium to resize, the piano's ↻ to turn it, and double-click a guest to name them.</li>
+        <li>Drop a <b>chair</b> on a singer who needs one, or anywhere on the stage.</li>
+        <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
+        <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
+        <li><b>download CSV</b> saves preferences and chairs back into your spreadsheet.</li>
+      </ul>
+    </div>
+    <main>
+      <h1>Seating Chart Generator</h1>
+    </main>
+  </div>
+
+  <div class="page">
+
+    <p class="intro" id="intro">Start by uploading a spreadsheet of your singers and their divisi. Download our template for spreadsheet formatting guidance.</p>
+    <div class="load">
+      <label class="file-btn">choose CSV<input id="file" type="file" accept=".csv,text/csv,text/plain"></label>
+      <button id="example" type="button">try an example</button>
+      <button id="template" type="button">download a template</button>
+      <span class="muted" id="file-name"></span>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+
+    <div id="chart-area" hidden>
+      <div class="controls">
+        <label>Seat by <select id="column"></select></label>
+        <button id="lock" type="button" aria-pressed="false" title="Keep everyone where they are, so changing Seat by only changes the colours">fix singers in place</button>
+        <label>Grouping
+          <select id="grouping">
+            <option value="blocks">sections</option>
+            <option value="mixed">mixed</option>
+          </select>
+        </label>
+        <label>Rows <input id="rows" type="number" min="1" max="10" value="4"></label>
+        <div class="show">Show
+          <div class="seg" id="show" role="group" aria-label="Show on each seat">
+            <button type="button" data-show="initials" aria-pressed="true">initials</button>
+            <button type="button" data-show="first" aria-pressed="false">first names</button>
+            <button type="button" data-show="full" aria-pressed="false">full names</button>
+          </div>
+        </div>
+        <div class="find" id="find">Find a singer</div>
+      </div>
+
+      <div class="stage" id="stage">
+        <span class="stage-title">Stage</span>
+        <button id="objects-btn" type="button" aria-expanded="false" aria-controls="objects">stage objects</button>
+        <button id="center-line" type="button" aria-pressed="false" title="Show a faint line down the middle of the choir and through the conductor">see center line</button>
+        <button id="clear-stage" type="button" title="Remove props, podium and obstructions, and put soloists back in the choir">clear stage</button>
+      </div>
+
+      <div class="objects" id="objects" hidden role="dialog" aria-label="Stage objects">
+        <div class="objects-head" id="objects-head">
+          <span>stage objects</span>
+          <button type="button" class="x" id="objects-close" aria-label="Close">×</button>
+        </div>
+        <div class="obj-grid">
+          <button id="add-obstacle" type="button" class="obj">obstruction</button>
+          <button class="palette obj" type="button" data-kind="chair" title="Click to put a chair on the stage, or drag it onto a singer who needs one">chair</button>
+          <button class="palette obj" type="button" data-kind="mic">mic stand</button>
+          <button class="palette obj" type="button" data-kind="stand">music stand</button>
+          <button class="palette obj" type="button" data-kind="drums">drum</button>
+          <button class="palette obj" type="button" data-kind="podium">podium</button>
+          <button class="palette obj" type="button" data-kind="guest">guest artist</button>
+          <button class="palette obj" type="button" data-kind="piano">piano</button>
+        </div>
+      </div>
+
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button id="zoom-out" type="button" aria-label="Zoom out" disabled>−</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      </div>
+      <p class="drag-hint" id="drag-hint">drag sections around to reorder them left, right, behind, or in front.</p>
+      <div class="legend" id="legend"></div>
+      <div class="chart-box" id="chart-box">
+        <svg id="chart" role="img" aria-label="Seating chart"></svg>
+        <div class="tip" id="tip" hidden></div>
+        <div class="bubble" id="prefs" hidden role="dialog" aria-label="Singer preferences"></div>
+      </div>
+      <p class="total" id="total"></p>
+      <p class="unseated" id="unseated"></p>
+      <p class="removed" id="removed"></p>
+      <div class="actions">
+        <button id="undo" type="button" disabled>undo swap</button>
+        <button id="reshuffle" type="button">reset swaps</button>
+        <button id="clear-prefs" type="button" disabled>clear all preferences</button>
+        <button id="print" type="button">print</button>
+        <button id="export" type="button" title="Your spreadsheet with everyone's preferences and chairs filled in">download CSV</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  // ---------- CSV ----------
+  // Handles quoted fields, commas and newlines inside quotes, and "" escapes.
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += ch;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(r => r.some(c => c.trim()));
+  }
+
+  // ---------- voice parts ----------
+  const groupColor = ci => ci < 0 ? 'var(--rest)' : `var(--g${ci % 10})`;
+  const ROMAN = { i: 1, ii: 2, iii: 3, iv: 4 };
+
+  // "S1", "Sop 2", "Soprano II", "Alto", "Bari" → { sec: 'S', div: 1, label: 'S1' }
+  function readPart(raw) {
+    const v = raw.trim().toLowerCase();
+    if (!v) return null;
+    let sec = 'O';
+    if (/^(s|sop|soprano|treble)\b|^s\d/.test(v) || v.startsWith('sop')) sec = 'S';
+    else if (/^(a|alt|alto|mezzo|mez|contralto|c)\b|^a\d/.test(v) || v.startsWith('alt') || v.startsWith('mez')) sec = 'A';
+    else if (/^(t|ten|tenor)\b|^t\d/.test(v) || v.startsWith('ten')) sec = 'T';
+    else if (/^(b|bass|bar|bari|baritone)\b|^b\d/.test(v) || v.startsWith('bas') || v.startsWith('bar')) sec = 'B';
+    let div = 0;
+    const num = v.match(/(\d+)\s*$/);
+    const rom = v.match(/\b(i{1,3}|iv)\s*$/);
+    if (num) div = +num[1];
+    else if (rom) div = ROMAN[rom[1]];
+    if (sec !== 'O' && v.startsWith('bar') && !div) div = 1;   // baritones sit beside the tenors
+    const label = sec === 'O' ? raw.trim().slice(0, 4) : sec + (div || '');
+    return { sec, div, label };
+  }
+
+  // ---------- data ----------
+  let headers = [], records = [], nameOf = () => '';
+  let seats = [];            // computed seat positions
+  let placed = [];           // placed[seatIndex] = singer, or null for an empty seat
+  let areas = { offstage: [], soloL: [], soloR: [] };   // singers moved out of the choir
+  let areaBoxes = {};        // where each area is drawn (chart units), for dropping
+  const areaShift = { soloL: { dx: 0, dy: 0 }, soloR: { dx: 0, dy: 0 } };   // soloist boxes dragged away from their spot
+  let boxIsFree = () => true;
+  let view = { minX: 0, minY: 0, maxX: 0, maxY: 0 };   // the chart's visible area (chart units)
+  let stageFront = 0;        // the conductor's y, for dropping props near the front of the stage   // set by draw(): can a soloist box sit here without covering anything?
+  const AREA_LABEL = { offstage: 'offstage', soloL: 'soloist', soloR: 'soloist' };
+  const seated = () => placed.filter(Boolean);
+  const everyone = () => seated().concat(areas.offstage, areas.soloL, areas.soloR);
+  let chairs = new Set();    // names of singers who need a chair
+  let removed = new Map();   // name → singer, taken off the chart (can be put back)
+  let selected = null;       // name of the singer whose preferences panel is open
+  const prefs = new Map();   // name → { front, back, near: [names], avoid: [names], noEdge }
+  let draft = null;          // unapplied edits for the selected singer
+  const undoStack = [];      // seat orders before each hand swap
+  let props = [];            // stage props: { kind, x, y (from anchorY), label }
+  let showCenter = false;    // "see center line" is on
+  let stageSel = null;       // the stage object clicked last (a prop, an obstruction, or 'podium'); Delete removes it
+  let locked = false;        // "fix singers in place" is on: Seat by only changes colours
+  let podium = null;         // { dx, dy, w, h }: its centre relative to the conductor
+  let conductor = { dx: 0, dy: 0 };   // how far the conductor has been dragged from their usual spot
+  let stageX = 0;            // the conductor's x, set by draw()
+  let findText = '';         // what's typed in "Find a singer" (lower case)
+  let groups = [];           // part groups found in the chosen column, in seating order: { key, label, gi, ci }
+  let layout = [];           // the user's arrangement: bands front → back, each a list of group keys left → right
+  let shownLayout = [];      // the arrangement actually used for the current column
+  let obstacles = [];        // { x, y, w, h, label }; y is measured from anchorY
+  let anchorY = 0;           // top of the front row before obstructions, so obstructions move with the choir
+  // Seat box size for each "Show" setting; spacing follows the box
+  const BOX = { initials: { w: 44, h: 44 }, first: { w: 70, h: 44 }, full: { w: 78, h: 50 } };
+  let show = 'initials';
+  const box = () => BOX[show];
+  const seatPad = () => Math.max(box().w, box().h) / 2 + 4;   // a seat is blocked if its centre is this close to an obstruction
+
+  // ---------- preference columns in the CSV ----------
+  // [field, header pattern, header to write]
+  const PREF_COLS = [
+    ['row', /^row( preference)?$/, 'Row'],
+    ['near', /^(sing )?next to$/, 'Next to'],
+    ['avoid', /^(not|don'?t sing) next to$|^avoid$/, 'Not next to'],
+    ['noEdge', /section edge|^not on (the )?edge|^keep off/, 'Keep off section edge'],
+    ['chair', /chair/, 'Needs chair']
+  ];
+  let prefCols = {};          // field → column index in the loaded file
+  let loadedName = '';
+  const yes = v => /^(y|yes|true|x|1|✓|✔)$/i.test((v || '').trim());
+  const nameList = v => (v || '').split(v.includes(';') ? ';' : ',').map(t => t.trim()).filter(Boolean);
+
+  // If the file has any preference columns, they become everyone's preferences
+  function readPrefColumns() {
+    if (!Object.keys(prefCols).length) return;
+    prefs.clear();
+    chairs.clear();
+    const roster = records.map(nameOf).filter(Boolean);
+    const canon = n => roster.find(x => x.toLowerCase() === n.toLowerCase()) || n;
+    records.forEach(r => {
+      const name = nameOf(r);
+      if (!name) return;
+      const cell = k => prefCols[k] == null ? '' : (r[prefCols[k]] || '');
+      const row = cell('row').toLowerCase();
+      const pr = {
+        front: /front/.test(row) || /^1$/.test(row.trim()),
+        back: /back/.test(row),
+        near: nameList(cell('near')).map(canon).filter(n => n !== name),
+        avoid: nameList(cell('avoid')).map(canon).filter(n => n !== name),
+        noEdge: yes(cell('noEdge'))
+      };
+      if (hasPref(pr)) prefs.set(name, pr);
+      if (yes(cell('chair'))) chairs.add(name);
+    });
+  }
+
+  const csvField = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  function saveCSV(lines, filename) {
+    // BOM so Excel opens accented names correctly
+    const blob = new Blob(['\ufeff' + lines.map(r => r.map(v => csvField(String(v ?? ''))).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // The loaded spreadsheet with the preference columns filled in from the chart
+  function exportCSV() {
+    const head = headers.slice();
+    const at = {};
+    PREF_COLS.forEach(([k, , label]) => {
+      at[k] = prefCols[k] != null ? prefCols[k] : head.push(label) - 1;
+    });
+    const out = records.map(r => {
+      const row = head.map((_, i) => r[i] ?? '');
+      const name = nameOf(r);
+      if (!name) return row;
+      const pr = getPref(name);
+      row[at.row] = pr.front && pr.back ? 'front or back' : pr.front ? 'front' : pr.back ? 'back' : '';
+      row[at.near] = pr.near.join('; ');
+      row[at.avoid] = pr.avoid.join('; ');
+      row[at.noEdge] = pr.noEdge ? 'yes' : '';
+      row[at.chair] = chairs.has(name) ? 'yes' : '';
+      return row;
+    });
+    const base = (loadedName || 'choir').replace(/\.csv$/i, '').replace(/ \(made-up names\)$/, '').replace(/^example$/, 'choir-example');
+    saveCSV([head, ...out], `${base}-seating.csv`);
+  }
+
+  function load(text, fileName) {
+    $('error').textContent = '';
+    const rows = parseCSV(text);
+    if (rows.length < 2) { $('error').textContent = "That file doesn't seem to have a header row and singers."; return; }
+    headers = rows[0].map(h => h.trim());
+    records = rows.slice(1);
+    const lower = headers.map(h => h.toLowerCase());
+
+    // Name: a "Name" column, or First + Last, or the first column
+    const nameIdx = lower.findIndex(h => h === 'name' || h === 'singer' || h === 'full name');
+    const first = lower.findIndex(h => /first/.test(h));
+    const last = lower.findIndex(h => /last|surname/.test(h));
+    let used;
+    if (nameIdx >= 0) { nameOf = r => (r[nameIdx] || '').trim(); used = [nameIdx]; }
+    else if (first >= 0 && last >= 0) { nameOf = r => `${(r[first] || '').trim()} ${(r[last] || '').trim()}`.trim(); used = [first, last]; }
+    else { nameOf = r => (r[0] || '').trim(); used = [0]; }
+
+    // Preference columns (row, next to, not next to, section edge, chair)
+    prefCols = {};
+    lower.forEach((h, i) => {
+      const key = PREF_COLS.find(([, re]) => re.test(h))?.[0];
+      if (key && !used.includes(i) && prefCols[key] == null) prefCols[key] = i;
+    });
+    readPrefColumns();
+
+    // Skip note columns, preference columns and unnamed empty columns
+    const isNote = h => /^(notes?|comments?)$/.test(h);
+    const prefIdx = Object.values(prefCols);
+    const cols = headers.map((h, i) => i).filter(i => !used.includes(i) && !isNote(lower[i]) && !prefIdx.includes(i)
+      && (headers[i] || records.some(r => (r[i] || '').trim())));
+    if (!cols.length) { $('error').textContent = 'Add at least one column of voice parts (like S1, A2, T, B).'; return; }
+
+    const sel = $('column');
+    sel.replaceChildren(...cols.map(i => {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = headers[i] || `column ${i + 1}`;
+      return o;
+    }));
+    $('file-name').textContent = fileName || '';
+    loadedName = fileName || '';
+    setLocked(false);   // a new file starts with a fresh arrangement
+    $('chart-area').hidden = false;
+    if (!rowsChosen) $('rows').value = 4;   // 4 rows unless the user has picked a number
+    arrange();
+  }
+
+  // ---------- arranging ----------
+  const spacing = () => box().w + 10;   // distance between neighbours in a row
+  const rowGap = () => box().h + 16;    // distance between rows
+  const SPAN = Math.PI * 0.5;   // how far round the arc goes (90°), a gentle riser curve
+
+  // Split n seats across rows, more seats in the longer back rows
+  function rowCaps(n, rows, radii) {
+    const total = radii.reduce((a, b) => a + b, 0);
+    const caps = radii.map(r => Math.floor(n * r / total));
+    let left = n - caps.reduce((a, b) => a + b, 0);
+    for (let i = rows - 1; left > 0; i = (i - 1 + rows) % rows) { caps[i]++; left--; }
+    return caps;
+  }
+
+  // Seats along each row, left → right. A full row spreads across the arc; a short row
+  // (a small band) keeps its singers close together in the middle instead.
+  function seatRows(caps, radii, spacing) {
+    const out = [];
+    caps.forEach((c, row) => {
+      const step = Math.min(SPAN / c, 1.2 * spacing / radii[row]);
+      for (let k = 0; k < c; k++) {
+        const a = Math.PI / 2 + (c / 2 - k - 0.5) * step;
+        out.push({ row, a, x: radii[row] * Math.cos(a), y: -radii[row] * Math.sin(a) });
+      }
+    });
+    return out;
+  }
+
+  // Every distinct part is its own group ("S1", "Sop 1" and "s1" count as one).
+  // Groups go in section order, then divisi number, then the order they first appear.
+  // Sets each singer's group, gi (seating order), ci (colour) and glabel.
+  function buildGroups(list) {
+    const order = ['S', 'A', 'T', 'B', 'O'];
+    const byKey = new Map();
+    list.forEach((p, i) => {
+      const key = p.sec === 'O' ? 'O:' + p.raw.toLowerCase() : p.sec + p.div;
+      if (!byKey.has(key)) byKey.set(key, { key, sec: p.sec, div: p.div, first: i, spellings: {} });
+      const g = byKey.get(key);
+      g.spellings[p.raw] = (g.spellings[p.raw] || 0) + 1;
+      p.group = key;
+    });
+    // Colours follow the natural order (S1, S2, A1…) so they stay put when groups are reordered
+    const natural = [...byKey.values()]
+      .sort((a, b) => order.indexOf(a.sec) - order.indexOf(b.sec) || a.div - b.div || a.first - b.first);
+    natural.forEach((g, ci) => {
+      g.ci = ci;
+      // Label it the way the file most often writes it
+      g.label = Object.entries(g.spellings).sort((a, b) => b[1] - a[1])[0][0];
+    });
+    // Seating layout: the user's dragged arrangement; groups they haven't placed go at the end of the front band
+    let lay = layout.map(band => band.filter(k => byKey.has(k))).filter(band => band.length);
+    const fresh = natural.map(g => g.key).filter(k => !lay.flat().includes(k));
+    if (fresh.length) { if (!lay.length) lay = [[]]; lay[0] = lay[0].concat(fresh); }
+    shownLayout = lay;
+    groups = lay.flat().map(k => byKey.get(k));
+    groups.forEach((g, gi) => { g.gi = gi; });
+    list.forEach(p => { const g = byKey.get(p.group); p.gi = g.gi; p.ci = g.ci; p.glabel = g.label; });
+    return { byKey, lay };
+  }
+
+  // "fix singers in place": everyone stays put and only the colours follow the Seat by column.
+  // Singers with no part in it go grey; singers who have one but aren't on the chart wait offstage.
+  function recolor() {
+    const col = +$('column').value;
+    const byName = new Map(records.map(r => [nameOf(r), r]));
+    const onChart = everyone().concat([...removed.values()]);
+    const here = new Set(onChart.map(p => p.name));
+    for (const r of records) {
+      const name = nameOf(r);
+      if (name && !here.has(name) && readPart(r[col] || '')) {
+        const p = { name };
+        areas.offstage.push(p);
+        onChart.push(p);
+        here.add(name);
+      }
+    }
+    const singing = [];
+    onChart.forEach(p => {
+      const r = byName.get(p.name), raw = r ? (r[col] || '').trim() : '';
+      const part = readPart(raw);
+      if (part) { Object.assign(p, part, { raw }); delete p.rest; singing.push(p); }
+      else Object.assign(p, { rest: true, raw: '—', group: null, gi: -1, ci: -1, glabel: '' });
+    });
+    buildGroups(singing);
+    $('unseated').textContent = '';
+    draw();
+  }
+
+  function arrange() {
+    if (locked && seats.length) { recolor(); return; }
+    const col = +$('column').value;
+    const grouping = $('grouping').value;
+    let rows = Math.max(1, Math.min(10, +$('rows').value || 1));
+
+    const singers = [], skipped = [];
+    for (const r of records) {
+      const name = nameOf(r);
+      if (!name) continue;
+      const part = readPart(r[col] || '');
+      if (part) singers.push({ name, ...part, raw: (r[col] || '').trim() });
+      else skipped.push(name);
+    }
+    // Singers moved offstage or to a soloist spot stay there (if they sing this piece)
+    const inArea = new Map();
+    Object.entries(areas).forEach(([a, list]) => list.forEach(p => inArea.set(p.name, a)));
+    const kept = { offstage: [], soloL: [], soloR: [] };
+    const off = new Map();
+    for (let k = singers.length - 1; k >= 0; k--) {
+      const name = singers[k].name;
+      if (removed.has(name)) { off.set(name, singers.splice(k, 1)[0]); continue; }   // taken off the chart
+      const a = inArea.get(name);
+      if (a) kept[a].unshift(singers.splice(k, 1)[0]);
+    }
+    // keep removed singers who aren't in this piece too, so they're still listed
+    removed.forEach((p, name) => { if (!off.has(name)) off.set(name, p); });
+    removed = off;
+    const allSingers = singers.concat(kept.offstage, kept.soloL, kept.soloR);
+    $('unseated').textContent = skipped.length
+      ? `Not seated (no part in "${headers[col]}"): ${skipped.join(', ')}`
+      : '';
+    if (!singers.length) { seats = []; placed = []; areas = kept; draw(); return; }
+    rows = Math.min(rows, singers.length);
+
+    const { byKey, lay } = buildGroups(allSingers);
+    areas = kept;
+
+    const members = g => singers.filter(s => s.group === g.key).sort((a, b) => a.name.localeCompare(b.name));
+
+    // Bands are groups of rows, front to back; each holds the groups the user put in that lane
+    const bands = lay.map(keys => keys.flatMap(k => members(byKey.get(k)))).filter(b => b.length);   // a part that's all offstage has no band
+    if (bands.length > rows) { rows = bands.length; $('rows').value = rows; }   // every band needs a row
+
+    // Rows for each band, in proportion to its size (at least one each)
+    const bandRows = bands.map(b => Math.max(1, Math.round(rows * b.length / singers.length)));
+    while (bandRows.reduce((a, b) => a + b, 0) > rows) bandRows[bandRows.indexOf(Math.max(...bandRows))]--;
+    while (bandRows.reduce((a, b) => a + b, 0) < rows) bandRows[bandRows.indexOf(Math.min(...bandRows))]++;
+
+    const PAD = seatPad(), SPACING = spacing(), ROW_GAP = rowGap();
+    const blocked = st => obstacles.some(o =>
+      st.x > o.x - PAD && st.x < o.x + o.w + PAD && st.y > o.y + anchorY - PAD && st.y < o.y + anchorY + o.h + PAD);
+
+    // Lay out seats for each band with `extra` spare seats; returns each band's seats
+    function build(extra) {
+      const total = singers.length + extra.reduce((a, b) => a + b, 0);
+      // Front row radius chosen so neighbours sit about SPACING apart
+      let r0 = Math.max(120, (total * SPACING / SPAN - ROW_GAP * rows * (rows - 1) / 2) / rows);
+      const radiiFor = r => Array.from({ length: rows }, (_, i) => r + i * ROW_GAP);
+      // How many seats each row gets (each band shares its seats over its own rows)
+      const caps = [];
+      let start = 0;
+      bands.forEach((band, bi) => {
+        const myRadii = radiiFor(r0).slice(start, start + bandRows[bi]);
+        caps.push(...rowCaps(band.length + extra[bi], myRadii.length, myRadii));
+        start += bandRows[bi];
+      });
+      // Widen the curve until no row is squeezed tighter than SPACING
+      r0 = Math.max(r0, ...caps.map((c, i) => c * SPACING / SPAN - i * ROW_GAP));
+      const radii = radiiFor(r0);
+      let rowStart = 0;
+      const out = bands.map((band, bi) => {
+        const n = bandRows[bi];
+        const out = seatRows(caps.slice(rowStart, rowStart + n), radii.slice(rowStart, rowStart + n), SPACING)
+          .map(st => ({ ...st, row: st.row + rowStart }));
+        rowStart += n;
+        return out;
+      });
+      out.r0 = r0;
+      return out;
+    }
+
+    // Add spare seats until every band has enough seats clear of the obstructions
+    anchorY = -build(bands.map(() => 0)).r0;
+    let extra = bands.map(() => 0), free = null;
+    for (let tries = 0; tries < 40; tries++) {
+      const open = build(extra).map(list => list.filter(st => !blocked(st)));
+      const short = open.map((list, bi) => bands[bi].length - list.length);
+      if (short.every(d => d <= 0)) { free = open; if (short.every(d => d === 0)) break; }
+      extra = extra.map((e, bi) => Math.max(0, e + short[bi]));
+      if (extra.some(e => e > 3 * singers.length)) break;
+    }
+    $('error').textContent = free ? '' : 'The obstructions cover too much of the risers to fit everyone, so they are being ignored. Make them smaller or move them.';
+    if (!free) free = build(bands.map(() => 0));
+
+    seats = []; placed = [];
+    bands.forEach((band, bi) => {
+      const mySeats = free[bi];
+      let people;
+      if (grouping === 'mixed') {
+        // Fill row by row, front to back, left to right. For each seat pick the group with
+        // the fewest members already sitting next to it (beside, in front or behind),
+        // breaking ties with whichever group is furthest behind its fair share so far.
+        // Works for any number of groups: 3-part, 4-part, 6-part divisi…
+        mySeats.sort((a, b) => a.row - b.row || b.a - a.a);
+        const pools = new Map();
+        band.forEach(p => { if (!pools.has(p.gi)) pools.set(p.gi, []); pools.get(p.gi).push(p); });
+        const size = new Map([...pools].map(([gi, list]) => [gi, list.length]));
+        const used = new Map([...pools.keys()].map(gi => [gi, 0]));
+        const reach = Math.max(SPACING, ROW_GAP) * 1.3;
+        people = [];
+        mySeats.slice(0, band.length).forEach((seat, i) => {
+          const near = mySeats.slice(0, i).filter(o => Math.hypot(o.x - seat.x, o.y - seat.y) < reach);
+          let best = null, bestScore = null;
+          for (const [gi, list] of pools) {
+            if (!list.length) continue;
+            const clash = near.filter(o => people[mySeats.indexOf(o)].gi === gi).length;
+            const behind = (i + 1) * size.get(gi) / band.length - used.get(gi);
+            const score = [clash, -behind, gi];
+            if (!bestScore || score[0] < bestScore[0] || (score[0] === bestScore[0] &&
+                (score[1] < bestScore[1] - 1e-9 || (Math.abs(score[1] - bestScore[1]) < 1e-9 && score[2] < bestScore[2])))) {
+              best = gi; bestScore = score;
+            }
+          }
+          people.push(pools.get(best).shift());
+          used.set(best, used.get(best) + 1);
+        });
+      } else {
+        // fill by angle, so each section forms a wedge from front to back
+        people = band;
+        mySeats.sort((a, b) => b.a - a.a || a.row - b.row);
+      }
+      people.forEach((person, i) => { seats.push(mySeats[i]); placed.push(person); });
+    });
+
+    optimise();
+    clearUndo();
+    draw();
+  }
+
+  // ---------- swapping & undo ----------
+  // A "slot" is where a singer is: { kind: 'seat', i } or { kind: 'area', area, idx }
+  const getSlot = sl => sl.kind === 'seat' ? placed[sl.i] : areas[sl.area][sl.idx];
+  function setSlot(sl, person) {
+    if (sl.kind === 'seat') placed[sl.i] = person || null;
+    else if (person) areas[sl.area][sl.idx] = person;
+    else areas[sl.area].splice(sl.idx, 1);
+  }
+  const snapshot = () => ({
+    seats: seats.slice(),
+    placed: placed.slice(),
+    areas: { offstage: areas.offstage.slice(), soloL: areas.soloL.slice(), soloR: areas.soloR.slice() },
+    chairs: new Set(chairs),
+    props: props.map(o => ({ ...o })),
+    podium: podium && { ...podium },
+    obstacles: obstacles.map(o => ({ ...o })),
+    conductor: { ...conductor },
+    removed: new Map(removed)
+  });
+  function remember() { undoStack.push(snapshot()); $('undo').disabled = false; }
+
+  // Swap two slots (either can be an empty seat)
+  function swapSlots(a, b) {
+    const pa = getSlot(a), pb = getSlot(b);
+    remember();
+    // fill the non-empty side first so an area index doesn't shift under us
+    if (pb) { setSlot(a, pb); setSlot(b, pa); } else { setSlot(b, pa); setSlot(a, pb); }
+    draw();
+  }
+  const swapSeats = (i, j) => { if (i !== j && i >= 0 && j >= 0) swapSlots({ kind: 'seat', i }, { kind: 'seat', i: j }); };
+
+  // Is a seat position under an obstruction?
+  function seatBlocked(st) {
+    const PAD = seatPad();
+    return obstacles.some(o => st.x > o.x - PAD && st.x < o.x + o.w + PAD && st.y > o.y + anchorY - PAD && st.y < o.y + anchorY + o.h + PAD);
+  }
+
+  // Lay one row out again for a new list of singers (left → right), spaced the same way
+  // arrange() spaces rows. Returns false if a seat would land on an obstruction.
+  function respaceRow(row, people) {
+    const old = seats.filter(st => st.row === row);
+    const R = old.length ? old.reduce((t, st) => t + Math.hypot(st.x, st.y), 0) / old.length : 0;
+    const c = people.length;
+    const fresh = [];
+    if (c) {
+      const step = Math.min(SPAN / c, 1.2 * spacing() / R);
+      for (let k = 0; k < c; k++) {
+        const a = Math.PI / 2 + (c / 2 - k - 0.5) * step;
+        fresh.push({ row, a, x: R * Math.cos(a), y: -R * Math.sin(a) });
+      }
+    }
+    if (fresh.some(seatBlocked)) return false;
+    const keep = seats.map((st, n) => n).filter(n => seats[n].row !== row);
+    seats = keep.map(n => seats[n]).concat(fresh);
+    placed = keep.map(n => placed[n]).concat(people);
+    return true;
+  }
+
+  // The singers in a row, left → right, without the empty seats
+  function rowPeople(row) {
+    return seats.map((st, n) => n).filter(n => seats[n].row === row)
+      .sort((a, b) => seats[b].a - seats[a].a).map(n => placed[n]).filter(Boolean);
+  }
+
+  // Take singer out of seat i and close up their row (or re-seat everyone if that's not possible)
+  function vacate(i) {
+    const row = seats[i].row, person = placed[i];
+    placed[i] = null;
+    if (!respaceRow(row, rowPeople(row))) {
+      const snap = undoStack[undoStack.length - 1];
+      arrange();   // re-seats everyone (and clears undo), so put this step back on the undo list
+      if (snap) { undoStack.push(snap); $('undo').disabled = false; }
+    }
+    return person;
+  }
+
+  // Move a singer into an area (offstage / soloist); their row closes up
+  function toArea(src, area) {
+    const person = getSlot(src);
+    remember();
+    if (src.kind === 'area') setSlot(src, null);
+    areas[area].push(person);              // before vacate(), in case that has to re-seat everyone
+    if (src.kind === 'seat') vacate(src.i);
+    draw();
+  }
+
+  // Take a singer off the chart (their row closes up); undo or "put back" brings them back
+  function removeSinger(name) {
+    const i = placed.findIndex(p => p && p.name === name);
+    if (i < 0) return;
+    remember();
+    removed.set(name, placed[i]);
+    if (selected === name) { selected = null; draft = null; }
+    vacate(i);
+    draw();
+  }
+  // A put-back singer waits offstage, ready to be dragged into a seat
+  function putBack(name) {
+    const p = removed.get(name);
+    if (!p) return;
+    remember();
+    removed.delete(name);
+    areas.offstage.push(p);
+    draw();
+  }
+  function setChair(name, on) {
+    if (chairs.has(name) === on) return;
+    remember();
+    if (on) chairs.add(name); else chairs.delete(name);
+    draw();
+  }
+
+  // Slide a singer into the gap before position k of a row; the row shifts over one seat.
+  // The extra person in the row goes to a free seat: the dragged singer's old seat if they
+  // came from the choir, otherwise an empty seat in the row (or the nearest empty seat).
+  function insertSlot(src, row, k) {
+    if (src.kind === 'area') {
+      // coming back from offstage / a soloist spot: the row gets one more seat
+      const people = rowPeople(row);
+      const mover = getSlot(src);
+      remember();
+      setSlot(src, null);
+      people.splice(Math.min(k, people.length), 0, mover);
+      if (!respaceRow(row, people)) {
+        undoSwap();   // no room (an obstruction is in the way): put things back
+        return;
+      }
+      draw();
+      return;
+    }
+    const rowSeats = seats.map((s, n) => n).filter(n => seats[n].row === row).sort((a, b) => seats[b].a - seats[a].a);
+    const people = rowSeats.map(n => placed[n]);
+    const mover = getSlot(src);
+    const c = src.kind === 'seat' ? rowSeats.indexOf(src.i) : -1;
+    remember();
+    if (c >= 0) {
+      people.splice(c, 1);
+      people.splice(k > c ? k - 1 : k, 0, mover);
+    } else {
+      people.splice(k, 0, mover);
+      const empties = people.map((p, idx) => p ? -1 : idx).filter(idx => idx >= 0);
+      if (src.kind === 'area' && empties.length) {
+        // close up the nearest empty seat in this row
+        const e = empties.sort((x, y) => Math.abs(x - k) - Math.abs(y - k))[0];
+        people.splice(e, 1);
+      } else {
+        // someone leaves the row for the free seat (the mover's old seat, or the nearest empty one)
+        const free = src.kind === 'seat' ? src.i : nearestEmpty(rowSeats[Math.min(k, rowSeats.length - 1)]);
+        let near = 0;
+        rowSeats.forEach((n, idx) => {
+          if (Math.hypot(seats[n].x - seats[free].x, seats[n].y - seats[free].y) <
+              Math.hypot(seats[rowSeats[near]].x - seats[free].x, seats[rowSeats[near]].y - seats[free].y)) near = idx;
+        });
+        const out = people.splice(near >= k ? near + 1 : near, 1)[0];
+        if (src.kind === 'area') setSlot(src, null);
+        placed[free] = out;
+      }
+      if (src.kind === 'area' && empties.length) setSlot(src, null);
+    }
+    rowSeats.forEach((n, idx) => { placed[n] = people[idx]; });
+    if (src.kind === 'seat' && c < 0 && placed[src.i] === mover) placed[src.i] = null;
+    draw();
+  }
+
+  function nearestEmpty(from) {
+    let best = -1;
+    placed.forEach((p, n) => {
+      if (p) return;
+      if (best < 0 || Math.hypot(seats[n].x - seats[from].x, seats[n].y - seats[from].y) <
+          Math.hypot(seats[best].x - seats[from].x, seats[best].y - seats[from].y)) best = n;
+    });
+    return best;
+  }
+
+  // Where would a drop land? On a square → swap; in a gap within a row → insert there.
+  // The seats of a row, left → right, and the row's radius
+  function rowInfo(row) {
+    const list = seats.map((s, n) => n).filter(n => seats[n].row === row).sort((a, b) => seats[b].a - seats[a].a);
+    const R = list.reduce((t, n) => t + Math.hypot(seats[n].x, seats[n].y), 0) / list.length;
+    return { list, R };
+  }
+
+  // An "insert before position k of this row" target, with where to draw the marker
+  function insertTarget(row, k) {
+    const { list, R } = rowInfo(row);
+    const step = spacing() / R;
+    const aL = k > 0 ? seats[list[k - 1]].a : seats[list[0]].a + step;
+    const aR = k < list.length ? seats[list[k]].a : seats[list[list.length - 1]].a - step;
+    return { type: 'insert', row, k, R, a: (aL + aR) / 2 };
+  }
+
+  // Where would a drop land?
+  //  · the middle of someone's square → swap with them
+  //  · the left or right edge of a square, or the gap between two → slide in there
+  //  · an offstage / soloist box → move there
+  function dropTarget(src, clientX, clientY, pt) {
+    const under = document.elementFromPoint(clientX, clientY)?.closest('.seat');
+    const i = src.kind === 'seat' ? src.i : -1;
+    // dropping onto someone in an area just joins that area (no swapping people out of it)
+    if (under?.dataset.area) return src.kind === 'area' && src.area === under.dataset.area ? null : { type: 'area', area: under.dataset.area };
+    if (under) {
+      const j = +under.dataset.i;
+      if (j === i) return null;
+      const swap = { type: 'swap', dst: { kind: 'seat', i: j } };
+      if (under.classList.contains('empty')) return swap;
+      // how far along the row from this square's centre the pointer is (+ = to its right)
+      const seat = seats[j];
+      const offset = (seat.a - Math.atan2(-pt.y, pt.x)) * Math.hypot(seat.x, seat.y);
+      if (Math.abs(offset) <= box().w * 0.22) return swap;          // the middle: swap
+      const { list } = rowInfo(seat.row);
+      const k = list.indexOf(j) + (offset > 0 ? 1 : 0);
+      const c = list.indexOf(i);
+      if (c >= 0 && (k === c || k === c + 1)) return swap;          // sliding next to yourself is just a swap
+      return insertTarget(seat.row, k);
+    }
+    // an area's dotted box
+    for (const [a, b] of Object.entries(areaBoxes)) {
+      if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) {
+        return src.kind === 'area' && src.area === a ? null : { type: 'area', area: a };
+      }
+    }
+    // a gap: the nearest row, if the pointer is close enough to it
+    const rows = [...new Set(seats.map(s => s.row))];
+    const dist = Math.hypot(pt.x, pt.y), ang = Math.atan2(-pt.y, pt.x);
+    let best = null;
+    rows.forEach(r => {
+      const { list, R } = rowInfo(r);
+      const off = Math.abs(dist - R);
+      if (!best || off < best.off) best = { row: r, list, R, off };
+    });
+    if (!best || best.off > rowGap() * 0.6) return null;
+    const { row, list, R } = best;
+    const step = spacing() / R;
+    const k = list.filter(n => seats[n].a > ang).length;
+    if (k === 0 && ang - seats[list[0]].a > 1.5 * step) return null;               // too far past the left end
+    if (k === list.length && seats[list[list.length - 1]].a - ang > 1.5 * step) return null;   // past the right end
+    const c = list.indexOf(i);
+    if (c >= 0 && (k === c || k === c + 1)) return null;                            // right next to where they already are
+    return insertTarget(row, k);
+  }
+
+
+  function undoSwap() {
+    if (!undoStack.length) return;
+    ({ seats, placed, areas, chairs, removed, props, podium, obstacles, conductor } = undoStack.pop());
+    $('undo').disabled = !undoStack.length;
+    draw();
+  }
+  function clearUndo() { undoStack.length = 0; $('undo').disabled = true; }
+
+  // ---------- preferences ----------
+  const blankPref = () => ({ front: false, back: false, near: [], avoid: [], noEdge: false });
+  const getPref = name => prefs.get(name) || blankPref();
+  const hasPref = pr => pr.front || pr.back || pr.near.length || pr.avoid.length || pr.noEdge;
+  const samePref = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function setPref(name, change) {
+    const pr = { ...getPref(name), ...change };
+    if (hasPref(pr)) prefs.set(name, pr); else prefs.delete(name);
+  }
+
+  // Which seats touch which (beside, in front, behind)
+  function neighbours() {
+    const reach = Math.max(spacing(), rowGap()) * 1.3;
+    return seats.map((a, i) => seats.map((b, j) => j).filter(j => j !== i && Math.hypot(seats[j].x - a.x, seats[j].y - a.y) < reach));
+  }
+
+  // How well one singer's preferences are met where they sit now
+  function check(name, nb, at, maxRow) {
+    const pr = getPref(name), i = at.get(name), p = placed[i];
+    const out = { cost: 0, row: null, near: {}, avoid: {}, edge: null };
+    // front / back: rows away from the nearest wanted one (both ticked = either end)
+    if (pr.front || pr.back) {
+      const r = seats[i].row;
+      const off = Math.min(pr.front ? r : Infinity, pr.back ? maxRow - r : Infinity);
+      out.row = off === 0; out.cost += 3 * off;
+    }
+    pr.near.forEach(n => {
+      const j = at.get(n);
+      if (j == null) return;                    // not singing this piece
+      // If this singer wants the front/back row, bring the partner along too,
+      // unless the partner has a row wish of their own
+      const other = getPref(n);
+      if ((pr.front || pr.back) && !other.front && !other.back) {
+        const r = seats[j].row;
+        out.cost += 3 * Math.min(pr.front ? r : Infinity, pr.back ? maxRow - r : Infinity);
+      }
+      const ok = nb[i].includes(j);
+      out.near[n] = ok;
+      if (!ok) out.cost += 4 + Math.hypot(seats[i].x - seats[j].x, seats[i].y - seats[j].y) / spacing();
+      else if (seats[i].row !== seats[j].row) out.cost += 0.5;   // touching, but side by side in a row is better
+    });
+    pr.avoid.forEach(n => {
+      const j = at.get(n);
+      if (j == null) return;
+      const ok = !nb[i].includes(j);
+      out.avoid[n] = ok;
+      if (!ok) out.cost += 6;
+    });
+    if (pr.noEdge && $('grouping').value !== 'mixed') {
+      out.edge = !nb[i].some(j => placed[j] && placed[j].gi !== p.gi);
+      if (!out.edge) out.cost += 4;
+    }
+    return out;
+  }
+
+  // Swap singers within the same part until preferences are met as well as they can be.
+  // Only same-part swaps, so the sections (or the mixed pattern) stay as they are.
+  function optimise() {
+    const wanting = seated().filter(p => prefs.has(p.name)).map(p => p.name);
+    if (!wanting.length || !seats.length) return;
+    const nb = neighbours(), maxRow = Math.max(...seats.map(s => s.row));
+    const locate = () => new Map(placed.flatMap((p, i) => p ? [[p.name, i]] : []));
+    const total = () => { const at = locate(); return wanting.reduce((c, n) => c + check(n, nb, at, maxRow).cost, 0); };
+    // Movable: everyone with preferences and everyone they mention
+    const movable = [...new Set(wanting.concat(wanting.flatMap(n => getPref(n).near.concat(getPref(n).avoid))))];
+    let best = total();
+    for (let pass = 0; pass < 20 && best > 0; pass++) {
+      let improved = false;
+      for (const name of movable) {
+        const a = placed.findIndex(p => p && p.name === name);
+        if (a < 0) continue;
+        // try every same-part swap for this singer and keep the best one
+        let bestB = -1;
+        for (let b = 0; b < placed.length; b++) {
+          if (b === a || !placed[b] || placed[b].gi !== placed[a].gi) continue;
+          [placed[a], placed[b]] = [placed[b], placed[a]];
+          const c = total();
+          if (c < best - 1e-9) { best = c; bestB = b; }
+          [placed[a], placed[b]] = [placed[b], placed[a]];
+        }
+        if (bestB >= 0) { [placed[a], placed[bestB]] = [placed[bestB], placed[a]]; improved = true; }
+      }
+      if (!improved) break;
+    }
+  }
+
+  function select(name) {
+    selected = selected === name ? null : name;
+    hideTip();
+    draft = selected ? structuredClone(getPref(selected)) : null;
+    draw();
+  }
+
+  function applyDraft() {
+    if (!selected) return;
+    const name = selected;
+    if (hasPref(draft)) prefs.set(name, structuredClone(draft)); else prefs.delete(name);
+    if (!locked) optimise();   // fixed in place: save it, but don't move anyone
+    clearUndo();
+    // close the bubble
+    selected = null;
+    draft = null;
+    draw();
+  }
+
+  function resetPrefs() {
+    if (!selected) return;
+    draft = blankPref();
+    applyDraft();
+  }
+
+  // A name field with a short suggestion list under it (up to 5), shown only once you type
+  function typeahead(names, onPick, label, roleName) {
+    const MAX = 5;
+    const wrap = document.createElement('span');
+    wrap.className = 'ta';
+    const input = Object.assign(document.createElement('input'), { type: 'text', placeholder: 'type a name', autocomplete: 'off', spellcheck: false });
+    input.dataset.role = roleName;
+    input.setAttribute('aria-label', label);
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    const list = document.createElement('ul');
+    list.className = 'ta-list';
+    list.hidden = true;
+    list.setAttribute('role', 'listbox');
+    wrap.append(input, list);
+    let matches = [], active = 0;
+
+    const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+    const render = () => {
+      const t = input.value.trim().toLowerCase();
+      if (!t) { matches = []; close(); return; }
+      // names starting with the text (or with a word starting with it) first, then any containing it
+      const score = n => { const l = n.toLowerCase(); return l.startsWith(t) ? 0 : l.split(/\s+/).some(w => w.startsWith(t)) ? 1 : l.includes(t) ? 2 : 3; };
+      matches = (typeof names === 'function' ? names() : names).filter(n => score(n) < 3).sort((a, b) => score(a) - score(b) || a.localeCompare(b)).slice(0, MAX);
+      active = Math.min(active, Math.max(0, matches.length - 1));
+      list.replaceChildren(...(matches.length ? matches.map((n, k) => {
+        const li = document.createElement('li');
+        li.setAttribute('role', 'option');
+        if (k === active) li.className = 'active';
+        const at = n.toLowerCase().indexOf(t);
+        li.append(n.slice(0, at), Object.assign(document.createElement('b'), { textContent: n.slice(at, at + t.length) }), n.slice(at + t.length));
+        li.addEventListener('pointerdown', e => { e.preventDefault(); onPick(n); close(); });   // keep focus in the field
+        li.addEventListener('pointerenter', () => { active = k; render(); });
+        return li;
+      }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'no singer by that name' })]));
+      list.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    };
+    input.addEventListener('input', () => { active = 0; render(); });
+    input.addEventListener('blur', close);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (list.hidden || !matches.length) return;
+        e.preventDefault();
+        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length;
+        render();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!list.hidden && matches[active]) { onPick(matches[active]); close(); }
+      } else if (e.key === 'Escape' && !list.hidden) {
+        e.preventDefault();
+        e.stopPropagation();   // close the suggestions, not the whole bubble
+        close();
+      }
+    });
+    return wrap;
+  }
+
+  function renderPanel() {
+    const panel = $('prefs');
+    const i = placed.findIndex(p => p && p.name === selected);
+    if (!selected || i < 0) { panel.hidden = true; panel.replaceChildren(); return; }
+    const focusRole = document.activeElement?.dataset?.role;
+    const p = placed[i], saved = getPref(p.name), d = draft;
+    const nb = neighbours(), maxRow = Math.max(...seats.map(s => s.row));
+    const at = new Map(placed.flatMap((q, k) => q ? [[q.name, k]] : []));
+    const st = check(p.name, nb, at, maxRow);
+    const changed = !samePref(d, saved);
+    const h = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+    // ✓ / ✗ only for preferences that have been applied
+    const mark = (ok, applied = true) => ok == null || !applied ? '' : h('span', { className: 'mark ' + (ok ? 'ok' : 'no'), title: ok ? 'met' : "couldn't be met", textContent: ok ? '✓' : '✗' });
+    const role = (e, r) => { e.dataset.role = r; return e; };
+    const redraw = () => renderPanel();
+
+    // header
+    const sw = h('span', { className: 'sw' }); sw.style.setProperty('--dot', groupColor(p.ci));
+    const x = h('button', { type: 'button', className: 'x', textContent: '×', title: 'Close', 'aria-label': 'Close', onclick: () => select(p.name) });
+    const head = h('div', { className: 'bubble-head' }, sw, h('strong', { textContent: p.name }), h('span', { className: 'part', textContent: p.raw }), x);
+
+    // row: front / back
+    const tick = (key, text) => {
+      const box = role(h('input', { type: 'checkbox', checked: d[key] }), key);
+      box.onchange = () => { d[key] = box.checked; redraw(); };
+      return h('label', {}, box, text);
+    };
+    const rowLine = h('div', { className: 'pref-row' }, h('span', { className: 'lab', textContent: 'Row' }),
+      tick('front', 'front'), tick('back', 'back'), mark(st.row, (saved.front || saved.back) && saved.front === d.front && saved.back === d.back));
+
+    // next to / not next to: chips plus a type-ahead field
+    const people = (key, label, status) => {
+      const line = h('div', { className: 'pref-row' }, h('span', { className: 'lab', textContent: label }));
+      d[key].forEach(n => {
+        const rm = role(h('button', { type: 'button', textContent: '×', title: 'Remove', 'aria-label': `Remove ${n}` }), key + '-rm');
+        rm.onclick = () => { d[key] = d[key].filter(v => v !== n); redraw(); };
+        const sung = status[n];
+        const extra = !saved[key].includes(n) ? '' : sung == null ? h('span', { className: 'note', textContent: '(not seated)' }) : mark(sung);
+        line.append(h('span', { className: 'who-chip' }, n, extra, rm));
+      });
+      const exclude = [p.name, ...d.near, ...d.avoid];
+      const choices = seated().map(q => q.name).filter(n => !exclude.includes(n));
+      line.append(typeahead(choices, n => { d[key] = d[key].concat(n); redraw(); }, label, key));
+      return line;
+    };
+
+    // section edge
+    const edge = role(h('input', { type: 'checkbox', checked: d.noEdge }), 'edge');
+    edge.onchange = () => { d.noEdge = edge.checked; redraw(); };
+    const edgeLine = h('div', { className: 'pref-row' }, h('label', {}, edge, 'keep off the edge of a section'),
+      $('grouping').value === 'mixed' ? '' : mark(st.edge, saved.noEdge && d.noEdge));
+
+    // swap (happens straight away; undo with "undo swap")
+    const swap = typeahead(seated().map(q => q.name).filter(n => n !== p.name),
+      n => swapSeats(i, placed.findIndex(q => q && q.name === n)), 'Swap seats with', 'swap');
+    const swapLine = h('div', { className: 'pref-row' }, h('span', { className: 'lab', textContent: 'Swap with' }), swap);
+
+    // apply / reset
+    const reset = role(h('button', { type: 'button', textContent: 'reset', title: `Clear all of ${p.name}'s preferences`, disabled: !hasPref(saved) && !hasPref(d) }), 'reset');
+    reset.onclick = resetPrefs;
+    const apply = role(h('button', { type: 'button', className: 'apply', textContent: 'apply', disabled: !changed }), 'apply');
+    apply.onclick = applyDraft;
+    const foot = h('div', { className: 'bubble-foot' }, reset,
+      h('span', { className: 'note' }), apply);
+
+    // chair and remove (these happen straight away; "undo swap" undoes them)
+    const chairBox = role(h('input', { type: 'checkbox', checked: chairs.has(p.name) }), 'chair');
+    chairBox.onchange = () => setChair(p.name, chairBox.checked);
+    const rm = role(h('button', { type: 'button', className: 'remove-singer', textContent: 'remove from chart',
+      title: `Take ${p.name} off the chart (you can put them back)` }), 'remove');
+    rm.onclick = () => removeSinger(p.name);
+    const extra = h('div', { className: 'bubble-extra' }, h('label', {}, chairBox, ' needs a chair'), rm);
+
+    // Requests other singers have made about this one (they count both ways)
+    const asked = key => [...prefs].filter(([n, pr]) => n !== p.name && pr[key].includes(p.name) && at.has(n)).map(([n]) => n);
+    const fromOthers = (key, verb) => {
+      const who = asked(key);
+      if (!who.length) return '';
+      const list = who.length === 1 ? who[0] : who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1];
+      const first = p.name.split(/\s+/)[0];
+      return h('div', { className: 'pref-row note', textContent: `${list} asked ${verb} ${first}.` });
+    };
+
+    panel.replaceChildren(head, rowLine, people('near', 'Next to', st.near), fromOthers('near', 'to sing next to'),
+      people('avoid', 'Not next to', st.avoid), fromOthers('avoid', 'not to sing next to'), edgeLine, swapLine, foot, extra);
+    panel.hidden = false;
+    placeBubble(i);
+    const again = focusRole && panel.querySelector(`[data-role="${focusRole}"]`);
+    if (again && !again.disabled) again.focus({ preventScroll: true });
+  }
+
+  // Float the bubble just above the singer (or below, if there's no room above)
+  function placeBubble(i) {
+    const panel = $('prefs'), boxEl = panel.parentNode;
+    const seat = $('chart').querySelector(`.seat[data-i="${i}"] rect`);
+    if (!seat) return;
+    const box = boxEl.getBoundingClientRect(), r = seat.getBoundingClientRect();
+    const bw = panel.offsetWidth, bh = panel.offsetHeight;
+    const sl = boxEl.scrollLeft;
+    let left = r.left + r.width / 2 - box.left + sl - bw / 2;
+    left = Math.max(sl + 4, Math.min(sl + boxEl.clientWidth - bw - 4, left));
+    let top = r.top - box.top - bh - 10;
+    if (r.top - bh - 10 < 0 || (boxEl.classList.contains('zoomed') && top < 0)) top = r.bottom - box.top + 10;
+    panel.style.left = left + 'px';
+    panel.style.top = top + 'px';
+  }
+
+  // Drag a singer onto another to swap them, into a gap to slide them in there, or into
+  // the offstage / soloist areas. A plain click opens their preferences.
+  function seatDrag(e, src, g, x0, y0) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const svg = $('chart');
+    const start = toChart(e);
+    const person = getSlot(src);
+    let dragging = false, target = null, marked = null;
+    const mark = el('line', { class: 'insert-mark' });
+    const showTarget = t => {
+      if (marked) marked.classList.remove('drop-target');
+      marked = null;
+      mark.remove();
+      if (t?.type === 'swap') {
+        marked = t.dst.kind === 'seat' ? svg.querySelector(`.seat[data-i="${t.dst.i}"]`)
+          : svg.querySelector(`.seat[data-area="${t.dst.area}"][data-idx="${t.dst.idx}"]`);
+        marked?.classList.add('drop-target');
+      } else if (t?.type === 'area') {
+        marked = svg.querySelector(`.area[data-area="${t.area}"]`);
+        marked?.classList.add('drop-target');
+      } else if (t?.type === 'insert') {
+        const half = box().h / 2;
+        const p1 = [Math.cos(t.a) * (t.R - half), -Math.sin(t.a) * (t.R - half)];
+        const p2 = [Math.cos(t.a) * (t.R + half), -Math.sin(t.a) * (t.R + half)];
+        mark.setAttribute('x1', p1[0]); mark.setAttribute('y1', p1[1]);
+        mark.setAttribute('x2', p2[0]); mark.setAttribute('y2', p2[1]);
+        svg.append(mark);   // on top of the singer being dragged
+      }
+    };
+    const move = ev => {
+      const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
+      if (!dragging && Math.hypot(dx, dy) < 6) return;
+      if (!dragging) { dragging = true; hideTip(); g.classList.add('dragging'); svg.classList.add('dragging-singer'); svg.append(g); }
+      g.setAttribute('transform', `translate(${(x0 + dx).toFixed(1)} ${(y0 + dy).toFixed(1)})`);
+      target = dropTarget(src, ev.clientX, ev.clientY, pt);
+      showTarget(target);
+    };
+    const up = ev => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      svg.classList.remove('dragging-singer');
+      if (!dragging) { select(person.name); return; }
+      // where it was let go; a cancelled drag (e.g. an interrupted touch) just snaps back
+      target = ev.type === 'pointerup' ? dropTarget(src, ev.clientX, ev.clientY, toChart(ev)) : null;
+      if (target?.type === 'swap') swapSlots(src, target.dst);
+      else if (target?.type === 'area') toArea(src, target.area);
+      else if (target?.type === 'insert') insertSlot(src, target.row, target.k);
+      else draw();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  // Drag a soloist box around the free space (it never pushes the choir around)
+  function moveSoloBox(e, a) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const start = toChart(e), from = { ...areaShift[a] };
+    const base = { ...areaBoxes[a], x: areaBoxes[a].x - from.dx, y: areaBoxes[a].y - from.dy };
+    const move = ev => {
+      const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
+      const at = (sx, sy) => ({ ...base, x: base.x + sx, y: base.y + sy });
+      const sh = areaShift[a];
+      // try the full move, then sliding along just one direction
+      for (const [sx, sy] of [[from.dx + dx, from.dy + dy], [from.dx + dx, sh.dy], [sh.dx, from.dy + dy]]) {
+        if (boxIsFree(a, at(sx, sy))) { sh.dx = sx; sh.dy = sy; break; }
+      }
+      draw();
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  // ---------- drawing ----------
+  function shortName(n) {
+    if (n.length <= 11) return n;
+    const parts = n.split(/\s+/);
+    const short = parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : n;
+    return short.length <= 11 ? short : short.slice(0, 10) + '…';
+  }
+
+  function initials(n) {
+    const words = n.replace(/[()"]/g, '').split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    const first = words[0], last = words[words.length - 1];
+    return (words.length > 1 ? first[0] + last[0] : first.slice(0, 2)).toUpperCase();
+  }
+
+  // The text inside a seat: initials, first name, or full name (first name(s) over surname)
+  function seatText(name) {
+    const words = name.split(/\s+/).filter(Boolean);
+    let lines;
+    if (show === 'first') lines = [words[0] || '?'];
+    else if (show === 'full') lines = words.length > 1 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : [name];
+    else lines = [initials(name)];
+    const size = show === 'initials' ? 16 : 12, gap = size + 1;
+    return lines.map((t, i) => el('text', {
+      class: 'initials', y: (i - (lines.length - 1) / 2) * gap, style: `font-size:${size}px`
+    }, t));
+  }
+
+  // Shrink (then shorten) any name too wide for its seat; needs the text on the page to measure
+  function fitText(svg) {
+    const max = box().w - 8;
+    svg.querySelectorAll('.seat .initials').forEach(t => {
+      let len = t.getComputedTextLength();
+      if (len <= max) return;
+      const size = parseFloat(t.style.fontSize);
+      const smaller = Math.max(9, size * max / len);
+      t.style.fontSize = smaller + 'px';
+      len = t.getComputedTextLength();
+      let txt = t.textContent;
+      while (len > max && txt.length > 2) {
+        txt = txt.slice(0, -1);
+        t.textContent = txt + '…';
+        len = t.getComputedTextLength();
+      }
+    });
+  }
+
+  function showTip(g, p) {
+    if (p.name === selected) return;   // the bubble already shows who this is
+    const boxEl = g.closest('.chart-box'), tip = $('tip'), box = boxEl.getBoundingClientRect();
+    const r = g.querySelector('rect').getBoundingClientRect();
+    tip.textContent = `${p.name} · ${p.raw}`;
+    tip.style.left = (r.left + r.width / 2 - box.left + boxEl.scrollLeft) + 'px';
+    tip.style.top = (r.top - box.top - 6) + 'px';
+    tip.hidden = false;
+  }
+  function hideTip() { $('tip').hidden = true; }
+
+  function el(tag, attrs, text) {
+    const e = document.createElementNS(svgNS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // A little conductor on a podium, baton up, facing the choir
+  function conductorIcon(x, y, onPodium) {
+    const g = el('g', { class: 'conductor', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, tabindex: 0, role: 'img',
+      'aria-label': 'Conductor. Drag (or use the arrow keys) to move; they snap to the center line.' });
+    g.append(el('title', {}, 'Conductor (drag to move)'));
+    g.append(el('rect', { class: 'hit', x: -24, y: -26, width: 50, height: 50, rx: 6 }));
+    if (!onPodium) g.append(el('rect', { class: 'stand', x: -18, y: 14, width: 36, height: 7, rx: 3 }));
+    g.append(el('path', { class: 'figure', d: 'M -10 14 Q -10 -2 0 -2 Q 10 -2 10 14 Z' }));
+    g.append(el('circle', { class: 'figure', cy: -9, r: 6.5 }));
+    g.append(el('path', { class: 'limb', d: 'M -6 2 Q -12 0 -15 -6' }));
+    g.append(el('path', { class: 'limb', d: 'M 6 2 Q 11 -2 13 -10' }));
+    g.append(el('line', { class: 'baton', x1: 13, y1: -10, x2: 21, y2: -22 }));
+    return g;
+  }
+
+  function draw() {
+    const svg = $('chart');
+    hideTip();
+    svg.replaceChildren();
+    if (!seats.length) { $('legend').replaceChildren(); $('total').textContent = ''; renderPanel(); return; }
+
+    const { w, h } = box();
+    // The conductor stands a little in front of the front row's middle
+    const front = seats.filter(s => s.row === 0);
+    const frontMid = Math.max(...(front.length ? front : seats).map(s => s.y));
+    const podiumY = Math.max(frontMid, ...obstacles.map(o => o.y + anchorY + o.h)) + 80;
+    const cX = conductor.dx, cY = podiumY + conductor.dy;   // where the conductor actually stands
+
+    // Areas: offstage behind the choir, soloist spots either side of the conductor.
+    // Their space is always kept, so the chart doesn't jump when they appear mid-drag.
+    const zoneH = h + 24, slot = w + 10;
+    const areaW = n => Math.max(slot + 20, n * slot + 20);
+    const backY = Math.min(...seats.map(s => s.y)) - h / 2;
+    const offW = Math.max(3 * slot + 20, areas.offstage.length * slot + 20);
+    areaBoxes = {
+      offstage: { x: -offW / 2, y: backY - 10 - zoneH, w: offW, h: zoneH },
+      soloL: { x: -110 - areaW(areas.soloL.length), y: podiumY - zoneH / 2, w: areaW(areas.soloL.length), h: zoneH },
+      soloR: { x: 110, y: podiumY - zoneH / 2, w: areaW(areas.soloR.length), h: zoneH }
+    };
+    // an empty offstage box isn't given room: while dragging it simply draws just above the chart
+    const boxesXY = Object.entries(areaBoxes).filter(([a]) => a !== 'offstage' || areas.offstage.length).map(([, b]) => b);
+    const xs = seats.map(s => s.x).concat(obstacles.flatMap(o => [o.x, o.x + o.w]), boxesXY.flatMap(b => [b.x - 10, b.x + b.w + 10]));
+    const ys = seats.map(s => s.y).concat(obstacles.flatMap(o => [o.y + anchorY, o.y + anchorY + o.h]), boxesXY.flatMap(b => [b.y - 2, b.y + b.h - 20]), seats.map(st => st.y - h / 2 - 6));
+    if (podium) {   // make room for the podium, however it's been stretched
+      xs.push(cX + podium.dx - podium.w / 2 - 10, cX + podium.dx + podium.w / 2 + 10);
+      ys.push(cY + podium.dy + podium.h / 2 + 10 - 40);
+    }
+    xs.push(cX - 30, cX + 30);   // and for the conductor, wherever they've been moved
+    ys.push(cY - 40);
+    const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 50;
+    const minY = Math.min(...ys) - 8, maxY = Math.max(...ys, cY) + 40;
+    svg.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+    view = { minX, minY, maxX, maxY };
+    stageFront = cY;
+    stageX = cX;
+
+    // A soloist box can be dragged into free space: inside the chart, and not covering
+    // a singer, the conductor, an obstruction or another box
+    const overlaps = (b, x1, y1, x2, y2) => b.x < x2 && b.x + b.w > x1 && b.y < y2 && b.y + b.h > y1;
+    boxIsFree = (a, b) => {
+      if (b.x < minX + 4 || b.x + b.w > maxX - 4 || b.y < minY + 4 || b.y + b.h > maxY - 4) return false;
+      if (seats.some(st => overlaps(b, st.x - w / 2 - 8, st.y - h / 2 - 8, st.x + w / 2 + 8, st.y + h / 2 + 8))) return false;
+      if (overlaps(b, cX - 34, cY - 32, cX + 34, cY + 30)) return false;   // the conductor
+      if (podium && overlaps(b, cX + podium.dx - podium.w / 2 - 6, cY + podium.dy - podium.h / 2 - 6, cX + podium.dx + podium.w / 2 + 6, cY + podium.dy + podium.h / 2 + 6)) return false;
+      if (obstacles.some(o => overlaps(b, o.x - 4, o.y + anchorY - 4, o.x + o.w + 4, o.y + anchorY + o.h + 4))) return false;
+      return Object.entries(areaBoxes).every(([k, o]) => k === a || !overlaps(b, o.x - 6, o.y - 6, o.x + o.w + 6, o.y + o.h + 6));
+    };
+    ['soloL', 'soloR'].forEach(a => {
+      const sh = areaShift[a], b = areaBoxes[a];
+      const moved = { ...b, x: b.x + sh.dx, y: b.y + sh.dy };
+      if (!areas[a].length) { sh.dx = sh.dy = 0; return; }       // an empty box goes back to its spot
+      if (boxIsFree(a, moved)) areaBoxes[a] = moved; else sh.dx = sh.dy = 0;
+    });
+
+    // the dotted area boxes (behind everything else)
+    Object.entries(areaBoxes).forEach(([a, b]) => {
+      const movable = a !== 'offstage' && areas[a].length;
+      const g = el('g', { class: 'area' + (areas[a].length ? ' filled' : '') + (movable ? ' movable' : ''), 'data-area': a });
+      const zone = el('rect', { class: 'zone', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 });
+      g.append(el('rect', { class: 'zone-bg', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }), zone);
+      if (movable) {
+        zone.append(el('title', {}, 'Drag to move this soloist spot'));
+        zone.addEventListener('pointerdown', e => moveSoloBox(e, a));
+      }
+      g.append(el('text', { class: 'area-label', x: b.x + b.w / 2, y: b.y + 13 }, AREA_LABEL[a]));
+      svg.append(g);
+    });
+
+    // one singer's square
+    const square = (p, x, y, attrs, src) => {
+      const g = el('g', {
+        class: 'seat' + (p.name === selected ? ' picked' : '')
+          + (findText ? (p.name.toLowerCase().includes(findText) ? ' found' : ' faded') : ''),
+        'data-name': p.name, ...attrs,
+        transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
+        tabindex: 0, role: 'button', 'aria-label': `${p.name}, ${p.raw}`
+      });
+      g.append(el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 8, fill: groupColor(p.ci) }));
+      g.append(...seatText(p.name));
+      if (chairs.has(p.name)) {
+        // brown outline round the bottom half, with tiny splayed legs
+        const r = 8, x1 = -w / 2 - 2, x2 = w / 2 + 2, yb = h / 2 + 2;
+        g.append(el('path', { class: 'chair', d: `M ${x1} 0 V ${yb - r} Q ${x1} ${yb} ${x1 + r} ${yb} H ${x2 - r} Q ${x2} ${yb} ${x2} ${yb - r} V 0` }));
+        g.append(el('path', { class: 'chair', d: `M ${x1 + 6} ${yb} l -2 8 M ${x2 - 6} ${yb} l 2 8` }));
+      }
+      g.append(el('text', { class: 'who', y: h / 2 + 11 + (chairs.has(p.name) ? 9 : 0) }, shortName(p.name)));
+      if (prefs.has(p.name)) g.append(el('circle', { class: 'pref-dot', cx: w / 2 - 6, cy: -h / 2 + 6, r: 2.5 }));
+      g.addEventListener('pointerenter', () => showTip(g, p));
+      g.addEventListener('pointerleave', hideTip);
+      g.addEventListener('focus', () => showTip(g, p));
+      g.addEventListener('blur', hideTip);
+      g.addEventListener('pointerdown', e => seatDrag(e, src, g, x, y));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p.name); } });
+      svg.append(g);
+    };
+
+    seats.forEach((s, i) => {
+      const p = placed[i];
+      if (!p) {
+        // an empty seat: somewhere to drop someone
+        const g = el('g', { class: 'seat empty', 'data-i': i, transform: `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})` });
+        g.append(el('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 8 }));
+        svg.append(g);
+        return;
+      }
+      square(p, s.x, s.y, { 'data-i': i }, { kind: 'seat', i });
+    });
+    Object.entries(areas).forEach(([a, list]) => {
+      const b = areaBoxes[a];
+      const x0 = b.x + b.w / 2 - (list.length - 1) * slot / 2;
+      list.forEach((p, idx) => square(p, x0 + idx * slot, b.y + zoneH - h / 2 - 5, { 'data-area': a, 'data-idx': idx }, { kind: 'area', area: a, idx }));
+    });
+    svg.classList.toggle('names', show !== 'initials');
+    fitText(svg);
+    obstacles.forEach(o => svg.append(drawObstacle(o)));
+    props.forEach(o => svg.append(drawProp(o)));
+    if (podium) svg.append(drawPodium(cX, cY));
+    svg.append(conductorDrag(conductorIcon(cX, cY, !!podium), cX, cY));
+    // the centre line: down the middle of the choir and on through the conductor
+    if (showCenter) svg.append(centerLine());
+
+    // legend: one lane per band, back at the top, plus drop zones behind and in front
+    const counts = {};
+    everyone().forEach(p => { counts[p.gi] = (counts[p.gi] || 0) + 1; });
+    const byKeyNow = new Map(groups.map(g => [g.key, g]));
+    const chipFor = g => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip';
+      chip.dataset.key = g.key;
+      chip.style.setProperty('--dot', groupColor(g.ci));
+      const n = counts[g.gi] || 0;
+      chip.dataset.count = `${n} ${n === 1 ? 'singer' : 'singers'}`;
+      chip.setAttribute('aria-label', `${g.label}, ${counts[g.gi] || 0} singers` + (locked ? '' : '. Left and right arrow keys move it along; up and down move it behind or in front.'));
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.textContent = g.label;
+      chip.append(sw);
+      chipDrag(chip);
+      return chip;
+    };
+    const lane = (keys, label, isNew) => {
+      const row = document.createElement('div');
+      row.className = 'lane' + (isNew ? ' new' : '');
+      const lab = Object.assign(document.createElement('span'), { className: 'lane-label', textContent: label });
+      const chips = document.createElement('div');
+      chips.className = 'lane-chips';
+      chips.append(...keys.map(k => chipFor(byKeyNow.get(k))));
+      row.append(lab, chips, document.createElement('span'));
+      return row;
+    };
+    $('legend').classList.toggle('locked', locked);
+    $('drag-hint').style.visibility = locked ? 'hidden' : '';
+    if (locked) {
+      // fixed in place: just a key to the colours
+      $('legend').replaceChildren(lane(groups.slice().sort((a, b) => a.ci - b.ci).map(g => g.key), ''));
+    } else {
+      const backToFront = shownLayout.slice().reverse();
+      const many = backToFront.length > 1;
+      $('legend').replaceChildren(
+        lane([], '', true),
+        ...backToFront.map((keys, i) => lane(keys, many && i === 0 ? 'back' : many && i === backToFront.length - 1 ? 'front' : '')),
+        lane([], '', true)
+      );
+    }
+    const out = areas.offstage.length, solo = areas.soloL.length + areas.soloR.length;
+    $('total').textContent = `${everyone().length} singers`
+      + (out ? ` · ${out} offstage` : '') + (solo ? ` · ${solo} soloist${solo > 1 ? 's' : ''}` : '')
+;
+    $('clear-prefs').disabled = !prefs.size;
+    const rem = $('removed');
+    rem.replaceChildren();
+    if (removed.size) {
+      rem.append('Removed from the chart: ');
+      [...removed.keys()].forEach((name, k) => {
+        if (k) rem.append(', ');
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: 'put back', title: `Put ${name} back (they'll wait offstage)` });
+        b.onclick = () => putBack(name);
+        rem.append(name, b);
+      });
+    }
+    renderPanel();
+  }
+
+  // ---------- arranging groups from the legend ----------
+  function setLayout(bands, focusKey) {
+    layout = bands.filter(b => b.length);
+    arrange();
+    const chip = [...$('legend').querySelectorAll('.chip')].find(c => c.dataset.key === focusKey);
+    if (chip) chip.focus({ preventScroll: true });
+  }
+
+  // Read the lanes back out of the legend (top lane is the back), front → back
+  function layoutFromLegend() {
+    return [...$('legend').querySelectorAll('.lane')]
+      .map(l => [...l.querySelectorAll('.chip')].map(c => c.dataset.key))
+      .filter(b => b.length)
+      .reverse();
+  }
+
+  function chipDrag(chip) {
+    chip.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || locked) return;
+      e.preventDefault();
+      // Listen on the window: moving the chip in the page would drop pointer capture
+      chip.classList.add('dragging');
+      $('legend').classList.add('dragging');
+      let moved = false;
+      const move = ev => {
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const over = under?.closest('.chip');
+        const laneEl = under?.closest('.lane');
+        if (over && over !== chip && $('legend').contains(over)) {
+          const r = over.getBoundingClientRect();
+          const after = ev.clientX > r.left + r.width / 2;
+          if (after ? over.nextSibling === chip : over.previousSibling === chip) return;
+          over.parentNode.insertBefore(chip, after ? over.nextSibling : over);
+          moved = true;
+        } else if (!over && laneEl && $('legend').contains(laneEl)) {
+          const chips = laneEl.querySelector('.lane-chips');
+          if (chip.parentNode !== chips) { chips.append(chip); moved = true; }
+        }
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        chip.classList.remove('dragging');
+        $('legend').classList.remove('dragging');
+        if (moved) setLayout(layoutFromLegend(), chip.dataset.key);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    chip.addEventListener('keydown', e => {
+      if (locked) return;
+      const key = chip.dataset.key;
+      const bands = shownLayout.map(b => b.slice());
+      const bi = bands.findIndex(b => b.includes(key)), i = bands[bi].indexOf(key);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const j = i + (e.key === 'ArrowLeft' ? -1 : 1);
+        if (j < 0 || j >= bands[bi].length) return;
+        e.preventDefault();
+        [bands[bi][i], bands[bi][j]] = [bands[bi][j], bands[bi][i]];
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        // Up is towards the back (the top of the legend), down towards the front
+        const to = bi + (e.key === 'ArrowUp' ? 1 : -1);
+        if (bands[bi].length === 1 && (to < 0 || to >= bands.length)) return;   // already on its own at the edge
+        e.preventDefault();
+        bands[bi].splice(i, 1);
+        if (to < 0) bands.unshift([key]);
+        else if (to >= bands.length) bands.push([key]);
+        else bands[to].push(key);
+      } else return;
+      setLayout(bands, key);
+    });
+  }
+
+  // ---------- obstructions ----------
+  const MIN_SIZE = 30;
+
+  function toChart(e) {
+    const pt = $('chart').createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform($('chart').getScreenCTM().inverse());
+  }
+
+  function placeObstacle(g, o) {
+    g.setAttribute('transform', `translate(${o.x.toFixed(1)} ${(o.y + anchorY).toFixed(1)})`);
+    const [body, label, handle, remove] = g.children;
+    body.setAttribute('width', o.w); body.setAttribute('height', o.h);
+    label.setAttribute('x', o.w / 2); label.setAttribute('y', o.h / 2);
+    handle.setAttribute('x', o.w - 12); handle.setAttribute('y', o.h - 12);
+    remove.setAttribute('transform', `translate(${o.w} 0)`);
+  }
+
+  function drawObstacle(o) {
+    const g = el('g', { class: 'obstacle' + (stageSel === o ? ' selected' : ''), tabindex: 0, role: 'group',
+      'aria-label': `Obstruction: ${o.label}. Arrow keys move it, shift and arrow keys resize it, Delete removes it.` });
+    g.append(el('rect', { class: 'body', rx: 6 }));
+    g.append(el('text', { class: 'label' }, o.label));
+    g.append(el('rect', { class: 'handle', width: 12, height: 12, rx: 2 }));
+    const remove = el('g', { class: 'remove' });
+    remove.append(el('title', {}, 'Remove'), el('circle', { r: 9 }), el('text', {}, '×'));
+    g.append(remove);
+    placeObstacle(g, o);
+
+    // Drag the body to move, the corner handle to resize; re-seat when let go
+    g.addEventListener('pointerdown', e => {
+      if (e.target.closest('.remove')) return;
+      e.preventDefault();
+      hideTip();
+      pickStage(o, g);
+      const resizing = e.target.classList.contains('handle');
+      const startPt = toChart(e), start = { ...o };
+      let moved = false;
+      g.setPointerCapture(e.pointerId);
+      g.classList.add('dragging');
+      const move = ev => {
+        const pt = toChart(ev), dx = pt.x - startPt.x, dy = pt.y - startPt.y;
+        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        if (resizing) { o.w = Math.max(MIN_SIZE, start.w + dx); o.h = Math.max(MIN_SIZE, start.h + dy); }
+        else { o.x = start.x + dx; o.y = start.y + dy; }
+        placeObstacle(g, o);
+      };
+      const up = () => {
+        g.removeEventListener('pointermove', move);
+        g.removeEventListener('pointerup', up);
+        g.removeEventListener('pointercancel', up);
+        g.classList.remove('dragging');
+        if (moved) { arrange(); refocus(o); }
+      };
+      g.addEventListener('pointermove', move);
+      g.addEventListener('pointerup', up);
+      g.addEventListener('pointercancel', up);
+    });
+    remove.addEventListener('pointerdown', e => e.stopPropagation());
+    remove.addEventListener('click', () => removeStage(o));
+    g.addEventListener('dblclick', e => {
+      if (e.target.closest('.remove')) return;
+      const name = prompt('Name this obstruction (e.g. piano, pillar):', o.label);
+      if (name != null && name.trim()) { o.label = name.trim().slice(0, 30); draw(); refocus(o); }
+    });
+    g.addEventListener('keydown', e => {
+      const step = e.altKey ? 2 : 10;
+      const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (d) {
+        e.preventDefault();
+        if (e.shiftKey) { o.w = Math.max(MIN_SIZE, o.w + d[0]); o.h = Math.max(MIN_SIZE, o.h + d[1]); }
+        else { o.x += d[0]; o.y += d[1]; }
+        arrange(); refocus(o);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        removeStage(o);
+      }
+    });
+    return g;
+  }
+
+  function refocus(o) {
+    const g = $('chart').querySelectorAll('.obstacle')[obstacles.indexOf(o)];
+    if (g) g.focus({ preventScroll: true });
+  }
+
+  function addObstacle() {
+    if (!seats.length) return;
+    // Start in the middle of the choir, between the front and back rows
+    const w = 110, h = 60;
+    const frontTop = Math.min(...seats.filter(s => s.row === 0).map(s => s.y));
+    const backTop = Math.min(...seats.map(s => s.y));
+    const midY = (frontTop + backTop) / 2;
+    const o = { x: -w / 2, y: midY - h / 2 - anchorY, w, h, label: 'obstruction' };
+    obstacles.push(o);
+    arrange();
+    refocus(o);
+  }
+
+  // ---------- wiring ----------
+  $('file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    f.text().then(t => {
+      load(t, f.name);
+      if (!$('error').textContent) $('intro').hidden = true;   // they've got the hang of it
+    });
+  });
+
+  $('example').addEventListener('click', () => {
+    const names = ['Ada Moss', 'Ben Ortiz', 'Cleo Park', 'Dev Shah', 'Edie Lund', 'Finn Byrne', 'Gia Romano', 'Hal Kim',
+      'Iris Vale', 'Jun Mori', 'Kay Adler', 'Leo Novak', 'Mae Quinn', 'Nico Ruiz', 'Opal Grey', 'Pia Holt',
+      'Quin Ames', 'Rosa Dunn', 'Sam Webb', 'Tess Lowe', 'Uma Rhee', 'Vic Hale', 'Wren Cole', 'Xavi Pinto',
+      'Yara Bell', 'Zed Fox', 'Ana Cruz', 'Bo Strand', 'Cyd Lam', 'Dot Reyes', 'Eli Marsh', 'Fay Ito'];
+    const sec = ['S1', 'S2', 'A1', 'A2', 'T1', 'T2', 'B1', 'B2'];
+    const piece = ['S1', 'S2', 'A', 'A', 'T', 'T', 'B1', 'B2'];
+    const csv = ['Name,Section,Spring Concert']
+      .concat(names.map((n, i) => `${n},${sec[i % 8]},${i % 11 === 5 ? '' : piece[(i + (i % 3 === 0 ? 1 : 0)) % 8]}`))
+      .join('\n');
+    load(csv, 'example (made-up names)');
+  });
+
+  $('template').addEventListener('click', () => {
+    const notes = [
+      'Rename the Divisi headings however you like, e.g. a piece title like "Messiah" or "6-part divisi". Add or delete Divisi columns as needed.',
+      'Write parts like S1, Sop 2, Alto, A2, T, Tenor 1, Bass II. Leave a cell blank if someone isn\'t singing that one.',
+      'Row: front, back, or front or back. Next to / Not next to: names separated by semicolons. Keep off section edge and Needs chair: yes, or leave blank.',
+      'All the preference columns are optional; delete any you don\'t need. The seating chart ignores this Notes column.'
+    ];
+    saveCSV([
+      ['Name', 'Divisi 1', 'Divisi 2', 'Divisi 3', 'Row', 'Next to', 'Not next to', 'Keep off section edge', 'Needs chair', 'Notes'],
+      ['Singer 1', 'S1', 'S1', 'S', 'front', 'Singer 2', '', '', '', notes[0]],
+      ['Singer 2', 'S2', 'S1', 'S', '', '', '', '', '', notes[1]],
+      ['Singer 3', 'S3', 'S2', 'S', '', '', 'Singer 4', '', '', notes[2]],
+      ['Singer 4', 'A1', 'A1', 'A', '', '', '', '', 'yes', notes[3]],
+      ['Singer 5', 'A2', 'A2', '', 'back', '', '', 'yes', '', ''],
+      ['Singer 6', 'T1', 'T', 'T', '', '', '', '', '', ''],
+      ['Singer 7', 'T2', 'T', 'T', '', 'Singer 6; Singer 8', '', '', '', ''],
+      ['Singer 8', 'B1', 'B1', 'B', '', '', '', '', '', ''],
+      ['Singer 9', 'B2', 'B2', 'B', '', '', '', '', '', '']
+    ], 'choir-seating-template.csv');
+  });
+  $('export').addEventListener('click', exportCSV);
+  $('center-line').addEventListener('click', () => {
+    showCenter = !showCenter;
+    $('center-line').setAttribute('aria-pressed', String(showCenter));
+    draw();
+  });
+
+  // Clear the stage: props, podium and obstructions go; soloists rejoin the choir
+  $('clear-stage').addEventListener('click', () => {
+    if (!seats.length) return;
+    const soloists = areas.soloL.length + areas.soloR.length;
+    if (!props.length && !podium && !obstacles.length && !soloists) return;
+    const snap = snapshot();
+    props = [];
+    podium = null;
+    obstacles = [];
+    if (locked) {
+      // fixed in place: soloists rejoin the ends of the front row (left box on the left, right on the right)
+      const front = Math.min(...seats.map(st => st.row));
+      respaceRow(front, areas.soloL.concat(rowPeople(front), areas.soloR));
+      areas.soloL = [];
+      areas.soloR = [];
+      draw();
+      undoStack.push(snap);
+      $('undo').disabled = false;
+      return;
+    }
+    areas.soloL = [];
+    areas.soloR = [];
+    arrange();   // re-seats the choir with the soloists back in it (this clears undo, so add this step back)
+    undoStack.push(snap);
+    $('undo').disabled = false;
+  });
+
+  document.querySelector('.palette[data-kind="podium"]').addEventListener('click', () => {
+    if (!seats.length) return;
+    if (podium) return;
+    remember();
+    podium = { dx: 0, dy: 6, w: 56, h: 56 };
+    draw();
+  });
+
+  let rowsChosen = false;
+  $('rows').addEventListener('change', () => { rowsChosen = true; });
+  ['column', 'grouping', 'rows'].forEach(id => $(id).addEventListener('change', arrange));
+  $('reshuffle').addEventListener('click', arrange);
+  function setLocked(on) {
+    locked = on;
+    $('lock').setAttribute('aria-pressed', String(on));
+    ['grouping', 'rows', 'reshuffle'].forEach(id => { $(id).disabled = on; });
+    if (seats.length) draw();
+  }
+  $('lock').addEventListener('click', () => setLocked(!locked));
+  $('undo').addEventListener('click', undoSwap);
+
+  // Zoom: the chart gets bigger, spreading into the space beside the page, then scrolls sideways
+  const ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  let zoomAt = 0;
+  function applyZoom(keepCentre = true) {
+    const z = ZOOMS[zoomAt], boxEl = $('chart-box'), page = document.querySelector('.page');
+    const pageW = page.clientWidth - parseFloat(getComputedStyle(page).paddingLeft) - parseFloat(getComputedStyle(page).paddingRight);
+    const centre = boxEl.scrollWidth ? (boxEl.scrollLeft + boxEl.clientWidth / 2) / boxEl.scrollWidth : 0.5;
+    boxEl.classList.toggle('zoomed', z !== 1);
+    if (z === 1) {
+      boxEl.style.width = boxEl.style.marginLeft = '';
+      $('chart').style.width = '';
+    } else {
+      const wanted = pageW * z, room = document.documentElement.clientWidth - 32;
+      const w = Math.min(wanted, Math.max(pageW, room));
+      boxEl.style.width = w + 'px';
+      boxEl.style.marginLeft = (pageW - w) / 2 + 'px';     // grow evenly both sides of the page
+      $('chart').style.width = wanted + 'px';
+      boxEl.scrollLeft = keepCentre ? centre * boxEl.scrollWidth - boxEl.clientWidth / 2 : 0;
+    }
+    $('zoom-out').disabled = zoomAt === 0;
+    $('zoom-in').disabled = zoomAt === ZOOMS.length - 1;
+    if (selected) draw();   // re-place an open bubble
+  }
+  $('zoom-in').addEventListener('click', () => { zoomAt = Math.min(ZOOMS.length - 1, zoomAt + 1); applyZoom(); });
+  $('zoom-out').addEventListener('click', () => { zoomAt = Math.max(0, zoomAt - 1); applyZoom(); });
+  window.addEventListener('resize', () => { if (zoomAt) applyZoom(); });
+
+  // "stage objects" menu: opens under its button, can be dragged by its title bar
+  const objs = $('objects');
+  function setObjects(open) {
+    objs.hidden = !open;
+    $('objects-btn').setAttribute('aria-expanded', String(open));
+    if (open && !objs.dataset.moved) {
+      const r = $('objects-btn').getBoundingClientRect();
+      objs.style.left = Math.max(8, Math.min(innerWidth - objs.offsetWidth - 8, r.left)) + 'px';
+      objs.style.top = Math.min(innerHeight - objs.offsetHeight - 8, r.bottom + 6) + 'px';
+    }
+  }
+  $('objects-btn').addEventListener('click', () => setObjects(objs.hidden));
+  $('objects-close').addEventListener('click', () => setObjects(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !objs.hidden && objs.contains(document.activeElement)) setObjects(false); });
+  $('objects-head').addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button')) return;
+    e.preventDefault();
+    const r = objs.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const move = ev => {
+      objs.style.left = Math.max(0, Math.min(innerWidth - r.width, ev.clientX - dx)) + 'px';
+      objs.style.top = Math.max(0, Math.min(innerHeight - r.height, ev.clientY - dy)) + 'px';
+      objs.dataset.moved = '1';
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  });
+
+  // "?" tips
+  const setHelp = open => { $('help').hidden = !open; $('help-btn').setAttribute('aria-expanded', String(open)); };
+  $('help-btn').addEventListener('click', () => setHelp($('help').hidden));
+  document.addEventListener('pointerdown', e => { if (!$('help').hidden && !e.target.closest('#help, #help-btn')) setHelp(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('help').hidden) setHelp(false); });
+  $('clear-prefs').addEventListener('click', () => {
+    const n = prefs.size;
+    if (!n || !confirm(`Clear the seating preferences for ${n} singer${n > 1 ? 's' : ''}? This can't be undone.`)) return;
+    prefs.clear();
+    selected = null;
+    draft = null;
+    arrange();
+  });
+
+  // Find a singer: matching squares are outlined and everyone else fades; picking one makes it pulse
+  const findBox = typeahead(() => everyone().map(p => p.name).sort((a, b) => a.localeCompare(b)), name => {
+    findInput.value = name;
+    findText = name.toLowerCase();
+    draw();
+    const g = [...$('chart').querySelectorAll('.seat[data-name]')].find(x => x.dataset.name === name);
+    if (g) {
+      g.classList.add('pulse');
+      g.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }, 'Find a singer', 'find');
+  const findInput = findBox.querySelector('input');
+  findInput.placeholder = 'type a name';
+  $('find').append(findBox);
+  findInput.addEventListener('input', () => { findText = findInput.value.trim().toLowerCase(); draw(); });
+  // once you've found someone, clicking anywhere else goes back to the normal view
+  document.addEventListener('pointerdown', e => {
+    if (!findText || e.target.closest('#find')) return;
+    findText = '';
+    findInput.value = '';
+    // just drop the highlight classes (no redraw, so a drag that's starting isn't interrupted)
+    $('chart').querySelectorAll('.seat.found, .seat.faded, .seat.pulse').forEach(g => g.classList.remove('found', 'faded', 'pulse'));
+  });
+  findInput.addEventListener('keydown', e => {
+    // Escape: first closes the suggestions (handled by the field), then clears the search
+    if (e.key === 'Escape' && !e.defaultPrevented && findInput.value) {
+      e.stopPropagation();
+      findInput.value = '';
+      findText = '';
+      draw();
+    }
+  });
+  // Close the bubble by clicking elsewhere or pressing Escape; Ctrl/Cmd+Z undoes a swap
+  document.addEventListener('pointerdown', e => {
+    if (selected && !e.target.closest('#prefs') && !e.target.closest('.seat')) select(selected);
+  });
+  document.addEventListener('keydown', e => {
+    // Ctrl/Cmd+F jumps to "Find a singer" while a chart is showing (press again for the browser's own find)
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f' && !$('chart-area').hidden && document.activeElement !== findInput) {
+      e.preventDefault();
+      findInput.focus();
+      findInput.select();
+      return;
+    }
+    if (e.key === 'Escape' && selected) select(selected);
+    const typing = e.target.closest('input, select, textarea');
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing && undoStack.length) {
+      e.preventDefault();
+      undoSwap();
+    }
+  });
+  $('add-obstacle').addEventListener('click', addObstacle);
+
+  // ---------- the conductor: drag them anywhere; they snap to the centre line ----------
+  const centreX = () => { const xs0 = seats.map(st => st.x); return (Math.min(...xs0) + Math.max(...xs0)) / 2; };
+  function centerLine() {
+    const cx = centreX();
+    return el('line', { class: 'center-line', x1: cx, y1: view.minY + 6, x2: cx, y2: view.maxY - 6 });
+  }
+  const SNAP = 16;   // how close (chart units) the conductor has to come to the centre line to click onto it
+  function conductorDrag(g, x0, y0) {
+    // keep them on the chart, and snap onto the centre line when close
+    const place = (x, y, magnet = true) => {
+      x = Math.max(view.minX + 30, Math.min(view.maxX - 30, x));
+      y = Math.max(view.minY + 30, Math.min(view.maxY - 25, y));
+      const cx = centreX();
+      // dragging: close counts; arrow keys: only a step that crosses the line lands on it
+      const snapped = magnet ? Math.abs(x - cx) < SNAP : (x0 - cx) * (x - cx) < 0 || Math.abs(x - cx) < 0.5;
+      return { x: snapped ? cx : x, y, snapped };
+    };
+    const podEl = () => $('chart').querySelector('.podium');
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      hideTip();
+      const start = toChart(e), from = { ...conductor };
+      let snap = null, guide = null;
+      const move = ev => {
+        const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
+        if (!snap) {
+          if (Math.hypot(dx, dy) < 3) return;
+          snap = snapshot();
+          // show the centre line while they're moving (unless it's already on)
+          if (!showCenter) { guide = centerLine(); $('chart').append(guide); }
+        }
+        const at = place(x0 + dx, y0 + dy);
+        conductor.dx = from.dx + at.x - x0;
+        conductor.dy = from.dy + at.y - y0;
+        g.setAttribute('transform', `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)})`);
+        podEl()?.setAttribute('transform', `translate(${(at.x - x0).toFixed(1)} ${(at.y - y0).toFixed(1)})`);   // the podium comes too
+        $('chart').querySelector('.center-line')?.classList.toggle('snapped', at.snapped);
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        if (!snap) return;
+        undoStack.push(snap); $('undo').disabled = false;
+        draw();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    g.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      remember();
+      const at = place(x0 + d[0], y0 + d[1], false);
+      conductor.dx += at.x - x0;
+      conductor.dy += at.y - y0;
+      draw();
+      $('chart').querySelector('.conductor')?.focus({ preventScroll: true });
+    });
+    return g;
+  }
+
+  // ---------- the podium: a square under the conductor, movable and stretchable ----------
+  function drawPodium(px, py) {
+    const p = podium;
+    const cx = px + p.dx, cy = py + p.dy;
+    const g = el('g', { class: 'podium' + (stageSel === 'podium' ? ' selected' : ''), tabindex: 0, role: 'img', 'aria-label': 'Podium. Drag to move, drag the corner to resize; × removes it.' });
+    g.append(el('rect', { class: 'body', x: cx - p.w / 2, y: cy - p.h / 2, width: p.w, height: p.h, rx: 4 }));
+    g.append(el('rect', { class: 'handle', x: cx + p.w / 2 - 12, y: cy + p.h / 2 - 12, width: 12, height: 12, rx: 2 }));
+    const remove = el('g', { class: 'remove', transform: `translate(${cx + p.w / 2} ${cy - p.h / 2})` });
+    remove.append(el('title', {}, 'Remove the podium'), el('circle', { r: 9 }), el('text', {}, '×'));
+    g.append(remove);
+    remove.addEventListener('pointerdown', e => e.stopPropagation());
+    remove.addEventListener('click', () => removeStage('podium'));
+
+    // keep it inside the chart
+    // a sensible size, and it can't wander off sideways or up into the choir
+    const fit = q => {
+      q.w = Math.max(24, Math.min(q.w, 400));
+      q.h = Math.max(24, Math.min(q.h, 240));
+      q.dx = Math.max(view.minX + 4 + q.w / 2 - px, Math.min(view.maxX - 4 - q.w / 2 - px, q.dx));
+      q.dy = Math.max(view.minY + 4 + q.h / 2 - py, Math.min(160, q.dy));
+      return q;
+    };
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      pickStage('podium', g);
+      const resizing = e.target.classList.contains('handle');
+      const start = toChart(e), from = { ...podium };
+      let snap = null;
+      const move = ev => {
+        const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
+        if (!snap) { if (Math.hypot(dx, dy) < 3) return; snap = snapshot(); }
+        // resizing grows it evenly from the centre, so it stays under the conductor
+        podium = fit(resizing ? { ...from, w: from.w + 2 * dx, h: from.h + 2 * dy } : { ...from, dx: from.dx + dx, dy: from.dy + dy });
+        draw();
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        if (snap) { undoStack.push(snap); $('undo').disabled = false; }
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    g.addEventListener('keydown', e => {
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeStage('podium'); }
+    });
+    return g;
+  }
+
+  // ---------- selecting & removing stage objects ----------
+  // Clicking a prop, obstruction or the podium selects it; Delete / Backspace (or its ×) removes it
+  function pickStage(sel, g) {
+    stageSel = sel;
+    $('chart').querySelectorAll('.selected').forEach(x => x.classList.remove('selected'));
+    g.classList.add('selected');
+  }
+  function unpickStage() {
+    if (!stageSel) return;
+    stageSel = null;
+    $('chart').querySelectorAll('.selected').forEach(x => x.classList.remove('selected'));
+  }
+  function removeStage(sel) {
+    if (stageSel === sel) stageSel = null;
+    if (sel === 'podium') {
+      if (!podium) return;
+      remember(); podium = null; draw();
+    } else if (props.includes(sel)) {
+      remember(); props = props.filter(x => x !== sel); draw();
+    } else if (obstacles.includes(sel)) {
+      // the choir re-seats without it (which clears undo), so put this step back on the undo list
+      const snap = snapshot();
+      obstacles = obstacles.filter(x => x !== sel);
+      arrange();
+      undoStack.push(snap); $('undo').disabled = false;
+    }
+  }
+  document.addEventListener('pointerdown', e => { if (!e.target.closest?.('.prop, .obstacle, .podium')) unpickStage(); });
+  document.addEventListener('keydown', e => {
+    if (!stageSel || e.defaultPrevented || e.target.closest?.('input, select, textarea, [contenteditable]')) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeStage(stageSel); }
+    else if (e.key === 'Escape') unpickStage();
+  });
+
+  // ---------- stage props: mic stands, music stands, drums, guest artists, pianos ----------
+  const PROP_NAME = { chair: 'chair', mic: 'mic stand', stand: 'music stand', drums: 'drum', guest: 'guest artist', piano: 'piano' };
+  // icons drawn in a 32 × 32 box centred on 0,0, in the current text colour
+  const PROP_ICON = {
+    chair: `<path d="M -13 -2 V 6 Q -13 10 -9 10 H 9 Q 13 10 13 6 V -2" fill="none" stroke="var(--chair)" stroke-width="3" stroke-linecap="round"/>
+            <path d="M -8 10 l -2 6 M 8 10 l 2 6" stroke="var(--chair)" stroke-width="3" stroke-linecap="round"/>`,
+    mic: `<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M -9 15 L 0 9 L 9 15 M 0 9 V -3 L 6 -9"/></g>
+          <ellipse cx="8.5" cy="-11.5" rx="3.2" ry="4.2" transform="rotate(45 8.5 -11.5)" fill="currentColor"/>`,
+    stand: `<path d="M -11 -13 H 11 L 9 -3 H -9 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M 0 -3 V 9 M -8 15 L 0 9 L 8 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+    drums: `<path d="M -10 -11 Q -10 -1 -3.5 3 L -6 15 H 6 L 3.5 3 Q 10 -1 10 -11 Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <ellipse cx="0" cy="-11" rx="10" ry="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
+            <path d="M -8.5 -7 L -4.5 0 L -1.5 -7.5 L 1.5 0 L 4.5 -7.5 L 8.5 -1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M -6 15 H 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
+    podium: `<rect x="-11" y="-11" width="22" height="22" rx="3" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2"/>`,
+    guest: `<circle cx="0" cy="-8" r="5.5" fill="currentColor"/>
+            <path d="M -10 15 Q -10 0 0 0 Q 10 0 10 15 Z" fill="currentColor"/>`,
+    // a grand piano seen from above: keyboard along the bottom (towards the audience... or the bench)
+    piano: `<path d="M -13 -15 H 1 Q 13 -15 13 -3 Q 13 3 8 5 Q 5 6 5 9 V 11 H -13 Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <rect x="-13" y="11" width="18" height="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M -10 11 V 14 M -7 11 V 14 M -4 11 V 14 M -1 11 V 14 M 2 11 V 14" stroke="currentColor" stroke-width="1.2"/>`
+  };
+  const iconSVG = (kind, size) => `<svg width="${size}" height="${size}" viewBox="-17 -17 34 34" aria-hidden="true">${PROP_ICON[kind]}</svg>`;
+  document.querySelectorAll('.palette').forEach(btn => btn.insertAdjacentHTML('afterbegin', iconSVG(btn.dataset.kind, 26)));
+  $('add-obstacle').insertAdjacentHTML('afterbegin', `<svg width="26" height="26" viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>`);
+
+  const PROP_SIZE = 40;   // how big a prop is on the chart (chart units)
+  const sizeOf = kind => kind === 'piano' ? 90 : kind === 'chair' ? 24 : PROP_SIZE;   // a piano is a lot bigger than a mic stand; a spare chair is small
+  // keep a prop inside the chart without changing its size
+  const clampProp = (x, y, S = PROP_SIZE) => [
+    Math.max(view.minX + S / 2, Math.min(view.maxX - S / 2, x)),
+    Math.max(view.minY + S / 2, Math.min(view.maxY - S / 2 - 12, y))
+  ];
+
+  function drawProp(o) {
+    const label = o.kind === 'guest' ? (o.label || 'guest') : '';
+    // props follow the choir, so keep them inside the chart if it has changed shape
+    const [px, py] = clampProp(o.x, o.y + anchorY, sizeOf(o.kind));
+    const g = el('g', { class: 'prop ' + o.kind + (stageSel === o ? ' selected' : ''), transform: `translate(${px.toFixed(1)} ${py.toFixed(1)})`, tabindex: 0, role: 'img',
+      'aria-label': `${label || PROP_NAME[o.kind]}. Drag to move, drag off the chart (or press Delete) to remove${o.kind === 'guest' ? ', double-click to rename' : ''}.` });
+    const S = sizeOf(o.kind);
+    g.append(el('rect', { class: 'hit', x: -S / 2 - 2, y: -S / 2 - 2, width: S + 4, height: S + 4 + (label ? 12 : 0), rx: 6 }));
+    const icon = el('g', { transform: `scale(${S / 34}) rotate(${o.rot || 0})` });
+    icon.innerHTML = PROP_ICON[o.kind];
+    g.append(icon);
+    if (label) g.append(el('text', { class: 'prop-label', y: S / 2 + 10 }, label));
+    g.append(el('title', {}, (label || PROP_NAME[o.kind]) + ' (drag to move)'));
+    // × in the top-right corner (shows on hover, or once it's clicked)
+    const remove = el('g', { class: 'remove', transform: `translate(${S / 2 + 2} ${-S / 2 - 2})` });
+    remove.append(el('title', {}, 'Remove'), el('circle', { r: 8 }), el('text', {}, '×'));
+    remove.addEventListener('pointerdown', e => e.stopPropagation());
+    remove.addEventListener('click', () => removeStage(o));
+
+    g.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      hideTip();
+      pickStage(o, g);
+      const start = toChart(e), from = { x: px, y: py - anchorY };
+      let moved = false, snap = null, seatUnder = null;
+      const move = ev => {
+        const pt = toChart(ev);
+        if (!moved && Math.hypot(pt.x - start.x, pt.y - start.y) < 3) return;
+        if (!moved) { moved = true; snap = snapshot(); g.classList.add('dragging'); }
+        const [x, y] = clampProp(from.x + pt.x - start.x, from.y + anchorY + pt.y - start.y, S);
+        o.x = x; o.y = y - anchorY;
+        g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+        if (o.kind === 'chair') {
+          const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.seat[data-name]');
+          if (seatUnder && seatUnder !== over) seatUnder.classList.remove('drop-target');
+          seatUnder = over && !chairs.has(over.dataset.name) ? over : null;
+          seatUnder?.classList.add('drop-target');
+        }
+      };
+      const up = ev => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        if (!moved) return;
+        undoStack.push(snap); $('undo').disabled = false;
+        // let go outside the chart: take it off the stage
+        const r = $('chart').getBoundingClientRect();
+        if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) {
+          props = props.filter(x => x !== o);
+        } else if (seatUnder && ev.type === 'pointerup') {
+          // a spare chair let go on a singer becomes their chair
+          props = props.filter(x => x !== o);
+          chairs.add(seatUnder.dataset.name);
+        }
+        draw();
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+    });
+    if (o.kind === 'piano') {
+      // turn it a quarter at a time: the ↻ button (on hover), a double-click, or R
+      const rotate = () => { remember(); o.rot = (Math.round((o.rot || 0) / 90) * 90 + 90) % 360; draw(); $('chart').querySelectorAll('.prop')[props.indexOf(o)]?.focus({ preventScroll: true }); };
+      const btn = el('g', { class: 'rot', transform: `translate(${-S / 2 + 4} ${-S / 2 + 4})` });
+      btn.append(el('title', {}, 'Drag to rotate (click for a quarter turn)'), el('circle', { r: 9 }), el('text', {}, '↻'));
+      // drag ↻ round the piano to turn it to any angle (hold Shift to snap to 15°); a plain click turns it 90°
+      btn.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const angleTo = ev => { const pt = toChart(ev); return Math.atan2(pt.y - py, pt.x - px) * 180 / Math.PI; };
+        const a0 = angleTo(e), rot0 = o.rot || 0;
+        let snap = null;
+        const move = ev => {
+          let r = rot0 + angleTo(ev) - a0;
+          if (!snap && Math.abs(r - rot0) < 2) return;
+          if (!snap) snap = snapshot();
+          if (ev.shiftKey) r = Math.round(r / 15) * 15;
+          o.rot = ((r % 360) + 360) % 360;
+          icon.setAttribute('transform', `scale(${S / 34}) rotate(${o.rot.toFixed(1)})`);
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', up);
+          if (snap) { undoStack.push(snap); $('undo').disabled = false; draw(); }
+          else rotate();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+      });
+      g.append(btn);
+      g.addEventListener('dblclick', e => { if (!e.target.closest('.rot')) rotate(); });
+      g.addEventListener('keydown', e => { if (e.key.toLowerCase() === 'r') { e.preventDefault(); rotate(); } });
+    }
+    if (o.kind === 'guest') g.addEventListener('dblclick', () => {
+      const name = prompt('Name this guest artist:', o.label || '');
+      if (name != null) { remember(); o.label = name.trim().slice(0, 30); draw(); }
+    });
+    g.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+      if (d) {
+        e.preventDefault();
+        remember();
+        const [x, y] = clampProp(o.x + d[0], o.y + anchorY + d[1], S);
+        o.x = x; o.y = y - anchorY;
+        draw();
+        const i = props.indexOf(o);
+        $('chart').querySelectorAll('.prop')[i]?.focus({ preventScroll: true });
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        removeStage(o);
+      }
+    });
+    g.append(remove);
+    return g;
+  }
+
+  // The Stage palette: drag a chair onto a singer (or anywhere), or a prop anywhere on the chart
+  document.querySelectorAll('.palette:not([data-kind="podium"])').forEach(btn => btn.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !seats.length) return;
+    e.preventDefault();
+    const kind = btn.dataset.kind;
+    const ghost = Object.assign(document.createElement('div'), { className: 'chair-ghost', innerHTML: iconSVG(kind, 34) });
+    ghost.style.color = 'var(--muted)';
+    let target = null, moved = false;
+    const move = ev => {
+      if (!moved) { moved = true; document.body.append(ghost); hideTip(); }
+      ghost.style.left = ev.clientX + 'px';
+      ghost.style.top = ev.clientY + 'px';
+      if (kind !== 'chair') return;
+      const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.seat[data-name]');
+      if (target && target !== over) target.classList.remove('drop-target');
+      target = over || null;
+      target?.classList.add('drop-target');
+    };
+    const up = ev => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      ghost.remove();
+      target?.classList.remove('drop-target');
+      const what = kind === 'chair' ? 'chair' : PROP_NAME[kind];
+      if (!moved) {
+        // a plain click drops it at the front of the stage, beside the conductor, in the first free spot
+        const S = sizeOf(kind);
+        const onPodium = (x, y) => podium && Math.abs(x - stageX - podium.dx) < podium.w / 2 + S / 2 + 4
+          && Math.abs(y - (stageFront + podium.dy)) < podium.h / 2 + S / 2 + 4;
+        const free = (x, y) => !onPodium(x, y) && props.every(o => Math.hypot(o.x - x, o.y + anchorY - y) > (S + sizeOf(o.kind)) / 2 + 4)
+          && Object.entries(areaBoxes).filter(([k]) => areas[k].length).every(([, b]) => x < b.x - S / 2 || x > b.x + b.w + S / 2 || y < b.y - S / 2 || y > b.y + b.h + S / 2);
+        let spot = null;
+        for (let k = 0; k < 40 && !spot; k++) {
+          // the piano goes to the conductor's left; other props alternate right and left
+          const side = kind === 'piano' ? -1 : k % 2 ? -1 : 1, step = kind === 'piano' ? k : Math.floor(k / 2);
+          const [x, y] = clampProp(stageX + side * (40 + S / 2 + step * (PROP_SIZE + 8)), stageFront, S);
+          if (free(x, y)) spot = [x, y];
+        }
+        const [x, y] = spot || clampProp(stageX + 60, stageFront, S);
+        remember();
+        props.push({ kind, x, y: y - anchorY, label: '', rot: kind === 'piano' ? 90 : 0 });
+        draw();
+        return;
+      }
+      if (ev.type !== 'pointerup') return;
+      if (kind === 'chair') {
+        const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.seat[data-name]');
+        if (over) { setChair(over.dataset.name, true); return; }
+      }
+      const r = $('chart').getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
+      const pt = toChart(ev);
+      const [x, y] = clampProp(pt.x, pt.y, sizeOf(kind));
+      remember();
+      props.push({ kind, x, y: y - anchorY, label: '', rot: kind === 'piano' ? 90 : 0 });
+      draw();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }));
+  $('show').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn || btn.dataset.show === show) return;
+    const oldSpacing = spacing(), oldGap = rowGap();
+    show = btn.dataset.show;
+    $('show').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    if (!seats.length) return;
+    if (locked) {
+      // fixed in place: everyone keeps their seat, the risers just grow (or shrink) to fit the new squares
+      // scale so the closest neighbours (and closest rows) are exactly as far apart as the new squares need
+      const rows = [...new Set(seats.map(st => st.row))].sort((x, y) => x - y);
+      const radius = r => { const l = seats.filter(st => st.row === r); return l.reduce((t, st) => t + Math.hypot(st.x, st.y), 0) / l.length; };
+      let near = Infinity, gap = Infinity;
+      rows.forEach((r, i) => {
+        const l = seats.filter(st => st.row === r).sort((x, y) => x.a - y.a);
+        for (let j = 1; j < l.length; j++) near = Math.min(near, Math.hypot(l[j].x - l[j - 1].x, l[j].y - l[j - 1].y));
+        if (i) gap = Math.min(gap, radius(r) - radius(rows[i - 1]));
+      });
+      const k = Math.max(isFinite(near) ? spacing() / near : spacing() / oldSpacing, isFinite(gap) && gap > 0 ? rowGap() / gap : rowGap() / oldGap);
+      seats = seats.map(st => ({ ...st, x: st.x * k, y: st.y * k }));
+      anchorY *= k;
+      draw();
+      return;
+    }
+    // Re-lay out for the new seat size, then put everyone back where they were if the rows match
+    const before = placed.slice(), keepAreas = areas, shape = seats.map(s => s.row).join();
+    arrange();
+    if (seats.map(s => s.row).join() === shape) { placed = before; areas = keepAreas; draw(); }
+  });
+  $('print').addEventListener('click', () => window.print());
+})();
+</script>
+<script>
+// light / dark toggle, same as the blog
+(() => {
+  const root = document.documentElement;
+  const btn = document.querySelector('.theme-toggle');
+  const isDark = () => root.dataset.theme === 'dark';
+  const show = () => {
+    btn.textContent = isDark() ? '☼' : '☾';
+    btn.title = isDark() ? 'Light mode' : 'Dark mode';
+  };
+  btn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>
