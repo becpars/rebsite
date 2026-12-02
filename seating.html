@@ -501,7 +501,6 @@
     .area-toggle:hover .area-label { fill: var(--text); }
     .area-toggle .chev { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
     .insert-mark { stroke: var(--pick); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
-    .seat .pref-dot { fill: var(--seat-text); pointer-events: none; }
 
     /* preferences bubble for one singer, floating over the chart */
     .bubble {
@@ -700,7 +699,7 @@
       .seat.found rect { stroke: var(--bg); stroke-width: 2; }
       .area .zone { fill: none; }
       .seat.empty { display: none; }
-      .prop .rot, .tip, .obstacle .handle, .obstacle .remove, .podium .handle, .podium .remove, .prop .remove, .prop .handle, .drag-hint, .lane.new, .bubble, .seat .pref-dot { display: none !important; }
+      .prop .rot, .tip, .obstacle .handle, .obstacle .remove, .podium .handle, .podium .remove, .prop .remove, .prop .handle, .drag-hint, .lane.new, .bubble { display: none !important; }
       #chart:not(.names) .seat .who { display: inline; }
     }
   </style>
@@ -723,7 +722,7 @@
         <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
         <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
         <li><b>shuffle</b> mixes singers up within their sections, still keeping their preferences.</li>
-        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg), the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences and chairs, to load again later.</li>
+        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg) or one for every piece in <b>Seat by</b>, the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences and chairs, to load again later.</li>
       </ul>
     </div>
     <main>
@@ -827,6 +826,8 @@
             <button type="button" data-fmt="png">png image</button>
             <button type="button" data-fmt="pdf">pdf</button>
             <button type="button" data-fmt="svg">svg (editable image)</button>
+            <button type="button" data-fmt="pdf-all" class="every" title="One page for each piece in Seat by">pdf, every piece</button>
+            <button type="button" data-fmt="png-all" class="every" title="One picture for each piece in Seat by, in a .zip">png, every piece (.zip)</button>
             <button type="button" data-fmt="xlsx">excel</button>
             <button type="button" data-fmt="csv">csv</button>
             <button type="button" data-fmt="roster" title="Your spreadsheet with everyone's preferences and chairs filled in, to load again later">roster + preferences (csv)</button>
@@ -2177,7 +2178,6 @@
         g.append(el('path', { class: 'chair', d: `M ${x1 + 6} ${yb} l -2 8 M ${x2 - 6} ${yb} l 2 8` }));
       }
       g.append(el('text', { class: 'who', y: h / 2 + 11 + (chairs.has(p.name) ? 9 : 0) }, shortName(p.name)));
-      if (prefs.has(p.name)) g.append(el('circle', { class: 'pref-dot', cx: w / 2 - 6, cy: -h / 2 + 6, r: 2.5 }));
       g.addEventListener('pointerenter', () => showTip(g, p));
       g.addEventListener('pointerleave', hideTip);
       g.addEventListener('focus', () => showTip(g, p));
@@ -3489,7 +3489,10 @@
   });
 
   // ---------- export as… ----------
-  const setExport = open => { $('export-menu').hidden = !open; $('export-btn').setAttribute('aria-expanded', String(open)); };
+  const setExport = open => {
+    $('export-menu').querySelectorAll('.every').forEach(b => { b.hidden = $('column').options.length < 2; });
+    $('export-menu').hidden = !open; $('export-btn').setAttribute('aria-expanded', String(open));
+  };
   $('export-btn').addEventListener('click', () => setExport($('export-menu').hidden));
   document.addEventListener('pointerdown', e => { if (!e.target.closest('.export-wrap')) setExport(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('export-menu').hidden) { setExport(false); $('export-btn').focus(); } });
@@ -3503,6 +3506,15 @@
       else if (fmt === 'csv') saveCSV(seatingRows(), `${base}-seating.csv`);
       else if (fmt === 'xlsx') download(xlsx(seatingRows()), `${base}-seating.xlsx`);
       else if (fmt === 'svg') download(new Blob([await chartSVG()], { type: 'image/svg+xml' }), `${base}-seating.svg`);
+      else if (fmt === 'pdf-all') download(pdfFromCanvas(...(await everyPiece()).map(pg => pg.canvas)), `${base}-seating-every-piece.pdf`);
+      else if (fmt === 'png-all') {
+        const files = {}, slug = t => t.trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-') || 'piece';
+        for (const [i, pg] of (await everyPiece()).entries()) {
+          const blob = await new Promise(r => pg.canvas.toBlob(r, 'image/png'));
+          files[`${String(i + 1).padStart(2, '0')}-${slug(pg.name)}.png`] = new Uint8Array(await blob.arrayBuffer());
+        }
+        download(zipStore(files), `${base}-seating-every-piece.zip`);
+      }
       else {
         const canvas = await chartPicture();
         if (fmt === 'png') download(await new Promise(r => canvas.toBlob(r, 'image/png')), `${base}-seating.png`);
@@ -3558,7 +3570,7 @@
     const enc = new TextEncoder(), chunks = [], central = [];
     let offset = 0;
     for (const [name, text] of Object.entries(files)) {
-      const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const nm = enc.encode(name), data = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(data);
       const local = new DataView(new ArrayBuffer(30));
       [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, nm.length, 2], [28, 0, 2]]
         .forEach(([at, v, size]) => size === 4 ? local.setUint32(at, v, true) : local.setUint16(at, v, true));
@@ -3660,28 +3672,72 @@
     c.drawImage(img, PAD, top, w, h);
     return canvas;
   }
-  // A one-page PDF holding the picture (as a JPEG), fitted to a letter-size page
-  function pdfFromCanvas(canvas) {
-    const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), ch => ch.charCodeAt(0));
-    const wide = canvas.width >= canvas.height;
-    const W = wide ? 792 : 612, H = wide ? 612 : 792, M = 36;
-    const k = Math.min((W - 2 * M) / canvas.width, (H - 2 * M) / canvas.height);
-    const dw = canvas.width * k, dh = canvas.height * k, dx = (W - dw) / 2, dy = (H - dh) / 2;
+  // A PDF with one picture per page (as a JPEG), each fitted to a letter-size page
+  function pdfFromCanvas(...canvases) {
     const enc = new TextEncoder(), parts = [], offsets = [];
     let len = 0;
     const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
-    const draw = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${dx.toFixed(2)} ${dy.toFixed(2)} cm /Im0 Do Q`;
     put('%PDF-1.4\n');
     const obj = (n, body) => { offsets[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+    const kids = canvases.map((c, i) => `${3 + 3 * i} 0 R`).join(' ');
     obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
-    obj(2, () => put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
-    obj(3, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
-    obj(4, () => { put(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); put(jpeg); put('\nendstream'); });
-    obj(5, () => put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
-    const xref = len;
-    put(`xref\n0 6\n0000000000 65535 f \n` + offsets.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
-    put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    obj(2, () => put(`<< /Type /Pages /Kids [${kids}] /Count ${canvases.length} >>`));
+    canvases.forEach((canvas, i) => {
+      const n = 3 + 3 * i;
+      const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), ch => ch.charCodeAt(0));
+      const wide = canvas.width >= canvas.height;
+      const W = wide ? 792 : 612, H = wide ? 612 : 792, M = 36;
+      const k = Math.min((W - 2 * M) / canvas.width, (H - 2 * M) / canvas.height);
+      const dw = canvas.width * k, dh = canvas.height * k, dx = (W - dw) / 2, dy = (H - dh) / 2;
+      const draw = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${dx.toFixed(2)} ${dy.toFixed(2)} cm /Im0 Do Q`;
+      obj(n, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R >>`));
+      obj(n + 1, () => { put(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); put(jpeg); put('\nendstream'); });
+      obj(n + 2, () => put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
+    });
+    const size = 3 + 3 * canvases.length, xref = len;
+    put(`xref\n0 ${size}\n0000000000 65535 f \n` + offsets.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+    put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
     return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  // One picture per Seat by piece. Fixed in place: everyone stays put and only the colours change.
+  // Otherwise each other piece gets its fresh arrangement (the one picking it in Seat by would give),
+  // and the current piece is pictured just as it is now. Afterwards everything is put back as it was.
+  async function everyPiece() {
+    const sel = $('column'), here = sel.value;
+    const copy = p => p && { ...p };
+    const saved = {
+      seats, placed, areas, removed, anchorY, undo: undoStack.slice(), undoOff: $('undo').disabled,
+      rows: $('rows').value, unseated: $('unseated').textContent, error: $('error').textContent
+    };
+    const current = await chartPicture();
+    const pages = [];
+    try {
+      for (const o of sel.options) {
+        if (o.value === here) { pages.push({ name: o.textContent, canvas: current }); continue; }
+        // work on copies, so the real singers are never changed
+        seats = saved.seats.slice();
+        placed = saved.placed.map(copy);
+        areas = Object.fromEntries(Object.entries(saved.areas).map(([k, l]) => [k, l.map(copy)]));
+        removed = new Map([...saved.removed].map(([k, p]) => [k, copy(p)]));
+        anchorY = saved.anchorY;
+        $('rows').value = saved.rows;
+        sel.value = o.value;
+        arrange();
+        pages.push({ name: o.textContent, canvas: await chartPicture() });
+      }
+    } finally {
+      sel.value = here;
+      ({ seats, placed, areas, removed, anchorY } = saved);
+      $('rows').value = saved.rows;
+      $('unseated').textContent = saved.unseated;
+      $('error').textContent = saved.error;
+      undoStack.length = 0; undoStack.push(...saved.undo);
+      $('undo').disabled = saved.undoOff;
+      buildGroups(everyone().filter(p => !p.rest));
+      draw();
+    }
+    return pages;
   }
 })();
 </script>
