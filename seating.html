@@ -358,6 +358,8 @@
     .seat:hover rect, .seat:focus-visible rect { transform: scale(1.12); }
     .seat.picked rect { stroke: var(--pick); stroke-width: 3; }
     .seat { touch-action: none; }
+    #chart, .legend, .objects { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .area.movable .zone { touch-action: none; }
     .seat.dragging { pointer-events: none; opacity: 0.85; }
     /* find a singer */
     .controls .find { display: flex; flex-direction: column; gap: 0.2rem; color: var(--muted); width: 12rem; }
@@ -1831,6 +1833,7 @@
     if (e.button !== 0) return;
     e.preventDefault();
     const svg = $('chart');
+    hold(e);
     const start = toChart(e);
     const person = getSlot(src);
     let dragging = false, target = null, marked = null;
@@ -1857,7 +1860,7 @@
     };
     const move = ev => {
       const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
-      if (!dragging && Math.hypot(dx, dy) < 6) return;
+      if (!dragging && !far(e, ev)) return;
       if (!dragging) { dragging = true; hideTip(); g.classList.add('dragging'); svg.classList.add('dragging-singer'); svg.append(g); }
       g.setAttribute('transform', `translate(${(x0 + dx).toFixed(1)} ${(y0 + dy).toFixed(1)})`);
       target = dropTarget(src, ev.clientX, ev.clientY, pt);
@@ -1886,6 +1889,7 @@
   function moveSoloBox(e, a) {
     if (e.button !== 0) return;
     e.preventDefault();
+    hold(e);
     const start = toChart(e), from = { ...areaShift[a] };
     const base = { ...areaBoxes[a], x: areaBoxes[a].x - from.dx, y: areaBoxes[a].y - from.dy };
     if (a === 'offstage') frozenView = { ...view };   // hold the chart still while it moves (it can go past the edges)
@@ -2350,6 +2354,12 @@
   // ---------- obstructions ----------
   const MIN_SIZE = 30;
 
+  // Touch-friendly dragging: how far a finger (or mouse) has to move, in screen pixels, before it counts as a drag
+  // rather than a tap; and keeping hold of the pointer even when the chart is redrawn mid-drag
+  const slop = e => e.pointerType === 'touch' ? 10 : 4;
+  const far = (e, ev) => Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) >= slop(e);
+  const hold = e => { try { $('chart').setPointerCapture(e.pointerId); } catch (_) { /* not every browser allows it */ } };
+
   function toChart(e) {
     const pt = $('chart').createSVGPoint();
     pt.x = e.clientX; pt.y = e.clientY;
@@ -2389,7 +2399,8 @@
       g.classList.add('dragging');
       const move = ev => {
         const pt = toChart(ev), dx = pt.x - startPt.x, dy = pt.y - startPt.y;
-        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        if (!moved && !far(e, ev)) return;
+        moved = true;
         if (resizing) { o.w = Math.max(MIN_SIZE, start.w + dx); o.h = Math.max(MIN_SIZE, start.h + dy); }
         else { o.x = start.x + dx; o.y = start.y + dy; }
         placeObstacle(g, o);
@@ -2858,12 +2869,13 @@
       if (e.button !== 0) return;
       e.preventDefault();
       hideTip();
+      hold(e);
       const start = toChart(e), from = { ...conductor };
       let snap = null, guide = null;
       const move = ev => {
         const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
         if (!snap) {
-          if (Math.hypot(dx, dy) < 3) return;
+          if (!far(e, ev)) return;
           snap = snapshot();
           // show the centre line while they're moving (unless it's already on)
           if (!showCenter) { guide = centerLine(); $('chart').append(guide); }
@@ -2927,12 +2939,13 @@
       if (e.button !== 0) return;
       e.preventDefault();
       pickStage('podium', g);
+      hold(e);
       const resizing = e.target.classList.contains('handle');
       const start = toChart(e), from = { ...podium };
       let snap = null;
       const move = ev => {
         const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
-        if (!snap) { if (Math.hypot(dx, dy) < 3) return; snap = snapshot(); }
+        if (!snap) { if (!far(e, ev)) return; snap = snapshot(); }
         // resizing grows it evenly from the centre, so it stays under the conductor
         podium = fit(resizing ? { ...from, w: from.w + 2 * dx, h: from.h + 2 * dy } : { ...from, dx: from.dx + dx, dy: from.dy + dy });
         draw();
@@ -3079,11 +3092,12 @@
       e.preventDefault();
       hideTip();
       pickStage(o, g);
+      hold(e);
       const start = toChart(e), from = { x: px, y: py - anchorY };
       let moved = false, snap = null, seatUnder = null;
       const move = ev => {
         const pt = toChart(ev);
-        if (!moved && Math.hypot(pt.x - start.x, pt.y - start.y) < 3) return;
+        if (!moved && !far(e, ev)) return;
         if (!moved) { moved = true; snap = snapshot(); g.classList.add('dragging'); }
         const [x, y] = clampProp(from.x + pt.x - start.x, from.y + anchorY + pt.y - start.y, S);
         o.x = x; o.y = y - anchorY;
@@ -3126,6 +3140,7 @@
         if (e.button !== 0) return;
         e.stopPropagation();
         e.preventDefault();
+        hold(e);
         const angleTo = ev => { const pt = toChart(ev); return Math.atan2(pt.y - py, pt.x - px) * 180 / Math.PI; };
         const a0 = angleTo(e), rot0 = o.rot || 0;
         let snap = null;
@@ -3179,6 +3194,7 @@
         e.stopPropagation();
         e.preventDefault();
         pickStage(o, g);
+        hold(e);
         let snap = null;
         const move = ev => {
           const pt = toChart(ev);
@@ -3271,7 +3287,7 @@
     ghost.style.color = 'var(--muted)';
     let target = null, moved = false;
     const move = ev => {
-      if (!moved) { moved = true; document.body.append(ghost); hideTip(); }
+      if (!moved) { if (!far(e, ev)) return; moved = true; document.body.append(ghost); hideTip(); }
       ghost.style.left = ev.clientX + 'px';
       ghost.style.top = ev.clientY + 'px';
       if (kind !== 'chair') return;
@@ -3334,6 +3350,15 @@
     if (seats.map(s => s.row).join() === shape) { placed = before; areas = keepAreas; draw(); }
   });
   $('print').addEventListener('click', () => window.print());
+
+  // ---------- touch screens ----------
+  const DRAGGABLE = '#chart .seat:not(.empty), #chart .prop, #chart .obstacle, #chart .podium, #chart .conductor, #chart .area.movable .zone, '
+    + '#legend .chip, .obj-grid .palette:not([data-kind="podium"]), .objects-head';
+  document.addEventListener('touchstart', e => {
+    const t = e.target.closest?.(DRAGGABLE);
+    // leave taps on × buttons and the offstage toggle alone (they rely on clicks)
+    if (t && !e.target.closest('.remove, .area-toggle, .x')) e.preventDefault();
+  }, { passive: false });
 
   // ---------- feedback → Rebecca's phone (ntfy) ----------
   const TOPIC = 'rebsite-3f9k2xqp';   // ntfy topic, same as the other pages' notifications
