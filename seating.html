@@ -259,6 +259,7 @@
 
     /* ---------- chart ---------- */
     /* The legend is a little map of the choir: one lane per band, back at the top, front at the bottom */
+    .legend[hidden] { display: none; }
     .legend {
       display: flex;
       flex-direction: column;
@@ -2172,11 +2173,11 @@
       row.append(lab, chips, document.createElement('span'));
       return row;
     };
-    $('legend').classList.toggle('locked', locked);
+    // fixed in place: the section order can't change, so the section tags are hidden until it's turned off
+    $('legend').hidden = locked;
     $('drag-hint').style.visibility = locked ? 'hidden' : '';
     if (locked) {
-      // fixed in place: just a key to the colours
-      $('legend').replaceChildren(lane(groups.slice().sort((a, b) => a.ci - b.ci).map(g => g.key), ''));
+      $('legend').replaceChildren();
     } else {
       const backToFront = shownLayout.slice().reverse();
       const many = backToFront.length > 1;
