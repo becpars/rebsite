@@ -646,11 +646,18 @@
 
     .error { color: var(--sop); font-size: 0.75rem; }
 
+    /* feedback, at the very bottom */
+    .feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); font-size: 0.75rem; }
+    .feedback input[name="message"] { flex: 1; min-width: 12rem; max-width: 26rem; font: inherit; padding: 0.25rem 0.5rem; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
+    .feedback input[name="message"]::placeholder { color: var(--muted); opacity: 0.8; }
+    .feedback .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+    .feedback-status { color: var(--muted); }
+
     @media print {
       body { background: #fff; }
       .chart-box { width: auto !important; margin: 0 !important; overflow: visible !important; }
       #chart { width: 100% !important; }
-      .objects, .zoom, .wrap, .intro, .load, .controls, .stage, .hint, .actions, .theme-toggle { display: none !important; }
+      .objects, .zoom, .wrap, .intro, .load, .controls, .stage, .hint, .actions, .theme-toggle, .feedback { display: none !important; }
       .page { max-width: none; padding: 0; }
       .seat.faded { opacity: 1; }
       .seat.found rect { stroke: var(--bg); stroke-width: 2; }
@@ -790,6 +797,13 @@
         </div>
       </div>
     </div>
+
+    <form class="feedback" id="feedback" autocomplete="off">
+      <input type="text" name="message" maxlength="1000" placeholder="send me feedback" aria-label="Feedback for this page" required>
+      <input type="text" name="website" class="hp" tabindex="-1" aria-hidden="true">
+      <button type="submit">send</button>
+      <span class="feedback-status" id="feedback-status" role="status"></span>
+    </form>
   </div>
 
 <script>
@@ -3320,6 +3334,33 @@
     if (seats.map(s => s.row).join() === shape) { placed = before; areas = keepAreas; draw(); }
   });
   $('print').addEventListener('click', () => window.print());
+
+  // ---------- feedback → Rebecca's phone (ntfy) ----------
+  const TOPIC = 'rebsite-3f9k2xqp';   // ntfy topic, same as the other pages' notifications
+  $('feedback').addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.target, btn = form.querySelector('button'), say = t => { $('feedback-status').textContent = t; };
+    const data = new FormData(form);
+    if (data.get('website')) return;   // a bot filled in the hidden field
+    const message = String(data.get('message') || '').trim();
+    if (!message || btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(`https://ntfy.sh/${TOPIC}`, {
+        method: 'POST',
+        headers: { 'Title': 'Seating chart feedback', 'Tags': 'speech_balloon' },
+        body: message.slice(0, 1000)
+      });
+      if (!res.ok) throw new Error(res.status);
+      form.reset();
+      say('Thanks :-) Have a nice day');
+    } catch (err) {
+      say("Couldn't send — try again?");
+      console.error('feedback failed:', err);
+    } finally {
+      setTimeout(() => { btn.disabled = false; }, 3000);   // a moment before the next one
+    }
+  });
 
   // ---------- shuffle: singers swap places at random, but only within their own section ----------
   $('shuffle').addEventListener('click', () => {
