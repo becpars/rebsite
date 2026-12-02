@@ -227,6 +227,22 @@
     .file-btn:hover { border-color: var(--text); }
 
     .file-btn input { display: none; }
+    /* template preview: a small picture of the spreadsheet on hover */
+    .tpl { position: relative; display: inline-block; }
+    .tpl-peek {
+      position: absolute;
+      top: calc(100% + 0.4rem);
+      left: 0;
+      z-index: 20;
+      padding: 0.35rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+      pointer-events: none;
+    }
+    .tpl-peek[hidden] { display: none; }
+    .tpl-peek img { display: block; width: min(460px, calc(100vw - 48px)); height: auto; border-radius: 4px; }
 
     .load {
       display: flex;
@@ -401,6 +417,19 @@
     }
     .page .obj-grid .palette { cursor: grab; touch-action: none; }
     .obj svg { width: 26px; height: 26px; flex: none; color: var(--muted); }
+    .page .obj-grid #misc-btn[aria-expanded="true"] { border-color: var(--text); }
+    /* misc.: any emoji, word or picture */
+    .misc { margin-top: 0.45rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .misc[hidden] { display: none; }
+    .misc-picks { display: flex; justify-content: space-between; }
+    .page .misc-picks button, .page .misc-picks button:hover, .page .misc-picks button:focus { padding: 0.1rem 0.2rem; font-size: 1.05rem; line-height: 1.2; border-color: transparent; background: none; }
+    .page .misc-picks button:hover { border-color: var(--line); }
+    .misc-row { display: flex; gap: 0.35rem; }
+    .misc-row input { flex: 1; min-width: 0; font: inherit; font-size: 0.75rem; padding: 0.2rem 0.4rem; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
+    .misc-upload { text-align: center; }
+    .prop.misc text { fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+    .prop .handle { fill: var(--muted); cursor: nwse-resize; opacity: 0; transition: opacity 0.12s; }
+    .prop:hover .handle, .prop.selected .handle, .prop:focus-visible .handle { opacity: 1; }
     .prop { cursor: move; outline: none; touch-action: none; color: var(--muted); }
     .prop .hit { fill: transparent; stroke: none; }
     .prop:hover .hit, .prop:focus-visible .hit, .prop.dragging .hit { stroke: var(--line); stroke-dasharray: 3 3; }
@@ -427,12 +456,18 @@
     .seat.empty.drop-target rect { stroke: var(--pick); stroke-width: 3; }
     /* offstage (behind the choir) and soloist spots (either side of the conductor) */
     .area { display: none; }
-    .area.filled, #chart.dragging-singer .area { display: inline; }
+    .area.filled, #chart.dragging-singer .area, #chart.dragging-section .area[data-area="offstage"] { display: inline; }
+    .chip-ghost { position: fixed; z-index: 10; pointer-events: none; transform: translate(-50%, -50%); }
     .area .zone-bg { fill: var(--bg); pointer-events: none; }
     .area .zone { fill: var(--line-soft); stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
     .area.drop-target .zone { stroke: var(--pick); stroke-width: 2.5; }
     .area.movable .zone { cursor: move; }
     .area .area-label { fill: var(--muted); font-size: 11px; text-anchor: middle; pointer-events: none; }
+    .area-toggle { cursor: pointer; outline: none; }
+    .area-toggle .toggle-hit { fill: transparent; }
+    .area-toggle:hover .toggle-hit, .area-toggle:focus-visible .toggle-hit { fill: var(--bg); stroke: var(--line); }
+    .area-toggle:hover .area-label { fill: var(--text); }
+    .area-toggle .chev { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
     .insert-mark { stroke: var(--pick); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
     .seat .pref-dot { fill: var(--seat-text); pointer-events: none; }
 
@@ -453,6 +488,15 @@
     .bubble-head .sw { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--dot); flex: none; }
     .bubble-head strong { font-size: 0.8rem; }
     .bubble-head .part { color: var(--muted); }
+    .bubble-notes { margin: -0.1rem 0 0.5rem; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .page .bubble .note-pencil, .page .bubble .note-pencil:hover, .page .bubble .note-pencil:focus { padding: 0 0.25rem; border-color: transparent; font-size: 0.8rem; line-height: 1; color: var(--muted); vertical-align: baseline; }
+    .page .bubble .note-pencil:hover { color: var(--text); }
+    .page .bubble .note-add, .page .bubble .note-add:hover, .page .bubble .note-add:focus { display: block; margin: -0.1rem 0 0.5rem; padding: 0; border: none; font-size: 0.72rem; color: var(--muted); opacity: 0.6; text-align: left; }
+    .page .bubble .note-add:hover, .page .bubble .note-add:focus-visible { opacity: 1; }
+    .note-edit-row { display: flex; align-items: flex-start; gap: 0.3rem; margin: -0.1rem 0 0.5rem; }
+    .note-input { flex: 1; min-width: 0; resize: none; overflow: hidden; font: inherit; font-size: 0.72rem; line-height: 1.4; padding: 0.2rem 0.4rem; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 6px; }
+    .note-input::placeholder { color: var(--muted); opacity: 0.6; }
+    .page .bubble .note-ok, .page .bubble .note-ok:hover, .page .bubble .note-ok:focus { padding: 0.15rem 0.45rem; font-size: 0.75rem; line-height: 1.2; }
     .page .bubble-head .x,
     .page .bubble-head .x:hover,
     .page .bubble-head .x:focus { margin-left: auto; padding: 0 0.35rem; border: none; font-size: 1rem; line-height: 1; }
@@ -571,6 +615,27 @@
       color: var(--muted);
     }
 
+    .export-wrap { position: relative; }
+    .export-menu {
+      position: absolute;
+      bottom: calc(100% + 0.35rem);
+      left: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      padding: 0.3rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+    }
+    .export-menu[hidden] { display: none; }
+    .page .export-menu button,
+    .page .export-menu button:hover,
+    .page .export-menu button:focus { border-color: transparent; background: none; text-align: left; padding: 0.3rem 0.6rem; white-space: nowrap; }
+    .page .export-menu button:hover,
+    .page .export-menu button:focus-visible { background: var(--line-soft); border-color: transparent; }
+    .page #export-btn[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -590,7 +655,7 @@
       .seat.found rect { stroke: var(--bg); stroke-width: 2; }
       .area .zone { fill: none; }
       .seat.empty { display: none; }
-      .prop .rot, .tip, .obstacle .handle, .obstacle .remove, .podium .handle, .podium .remove, .prop .remove, .drag-hint, .lane.new, .bubble, .seat .pref-dot { display: none !important; }
+      .prop .rot, .tip, .obstacle .handle, .obstacle .remove, .podium .handle, .podium .remove, .prop .remove, .prop .handle, .drag-hint, .lane.new, .bubble, .seat .pref-dot { display: none !important; }
       #chart:not(.names) .seat .who { display: inline; }
     }
   </style>
@@ -602,17 +667,18 @@
     <button class="help-btn" id="help-btn" type="button" aria-label="Tips" aria-expanded="false" aria-controls="help">?</button>
     <div class="help" id="help" hidden role="dialog" aria-label="Tips">
       <ul>
-        <li>Start with <b>download a template</b>, or load any CSV with a Name column and columns of parts (S1, Alto 2, T, Bass II…). Your file never leaves your computer.</li>
-        <li>Drag the colored section tags to move sections left, right, behind or in front.</li>
-        <li>Drag a singer onto someone to swap them, or onto the edge of a square to slide them in. <b>undo swap</b> or Ctrl/Cmd+Z goes back.</li>
-        <li>While dragging a singer, drop them behind the choir (offstage) or beside the conductor (soloist). Drag a soloist's box to move it.</li>
+        <li>Start with the template (hover <b>preview template</b> for a peek), or import any spreadsheet (.csv or .xlsx) with a Name column and columns of parts (S1, Alto 2, T, Bass II…). Your file never leaves your computer.</li>
+        <li>Drag the colored section tags to move sections left, right, behind or in front. Drop a tag on the offstage box to send that whole section offstage, and drag it back onto the chart to bring them back.</li>
+        <li>Drag a singer onto someone to swap them, or onto the edge of a square to slide them in. <b>undo</b> or Ctrl/Cmd+Z goes back.</li>
+        <li>While dragging a singer, drop them behind the choir on the left (offstage) or beside the conductor (soloist). Drag the offstage or a soloist's box to move it; click <b>offstage</b> to hide or show who's in it.</li>
         <li>Drag the conductor to move them; they click onto the center line when they get close.</li>
         <li>Click a singer for their preferences (row, next to, not next to, section edge), a chair, or to remove them.</li>
-        <li><b>stage objects</b> opens a menu you can drag around. Click an object to add it, or drag it onto the chart; to remove it, click its × or select it and press Delete (or drag it off the chart). Drag the corner of an obstruction or the podium to resize, the piano's ↻ to turn it, and double-click a person to name them.</li>
+        <li><b>add stage objects</b> opens a menu you can drag around. Click an object to add it, or drag it onto the chart; to remove it, click its × or select it and press Delete (or drag it off the chart). Drag the corner of an obstruction or the podium to resize, the piano's corner to resize it and its ↻ to turn it, and double-click a person to name them. <b>misc.</b> adds any emoji, word or picture of your own; drag its corner to resize it.</li>
         <li>Drop a <b>chair</b> on a singer who needs one, or anywhere on the stage.</li>
         <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
         <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
-        <li><b>download CSV</b> saves preferences and chairs back into your spreadsheet.</li>
+        <li><b>shuffle</b> mixes singers up within their sections, still keeping their preferences.</li>
+        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg), the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences and chairs, to load again later.</li>
       </ul>
     </div>
     <main>
@@ -624,9 +690,13 @@
 
     <p class="intro" id="intro">Start by uploading a spreadsheet of your singers and their divisi. Download our template for spreadsheet formatting guidance.</p>
     <div class="load">
-      <label class="file-btn">choose CSV<input id="file" type="file" accept=".csv,text/csv,text/plain"></label>
+      <label class="file-btn">import spreadsheet<input id="file" type="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
       <button id="example" type="button">try an example</button>
-      <button id="template" type="button">download a template</button>
+      <span class="tpl">
+        <button id="template-preview" type="button" aria-describedby="tpl-peek">preview template</button>
+        <span class="tpl-peek" id="tpl-peek" role="tooltip" hidden></span>
+      </span>
+      <button id="template" type="button">download template</button>
       <span class="muted" id="file-name"></span>
     </div>
     <p class="error" id="error" role="alert"></p>
@@ -654,7 +724,7 @@
 
       <div class="stage" id="stage">
         <span class="stage-title">Stage</span>
-        <button id="objects-btn" type="button" aria-expanded="false" aria-controls="objects">stage objects</button>
+        <button id="objects-btn" type="button" aria-expanded="false" aria-controls="objects">add stage objects</button>
         <button id="center-line" type="button" aria-pressed="false" title="Show a faint line down the middle of the choir and through the conductor">see center line</button>
         <button id="clear-stage" type="button" title="Remove props, podium and obstructions, and put soloists back in the choir">clear stage</button>
       </div>
@@ -669,10 +739,21 @@
           <button class="palette obj" type="button" data-kind="chair" title="Click to put a chair on the stage, or drag it onto a singer who needs one">chair</button>
           <button class="palette obj" type="button" data-kind="mic">mic stand</button>
           <button class="palette obj" type="button" data-kind="stand">music stand</button>
-          <button class="palette obj" type="button" data-kind="drums">drum</button>
+          <button class="palette obj" type="button" data-kind="drums">percussion</button>
+          <button class="palette obj" type="button" data-kind="harp">harp</button>
+          <button class="palette obj" type="button" data-kind="strings">strings</button>
           <button class="palette obj" type="button" data-kind="podium">podium</button>
           <button class="palette obj" type="button" data-kind="guest">person</button>
           <button class="palette obj" type="button" data-kind="piano">piano</button>
+          <button id="misc-btn" type="button" class="obj" aria-expanded="false" aria-controls="misc">misc.</button>
+        </div>
+        <div class="misc" id="misc" hidden>
+          <div class="misc-picks" id="misc-picks"></div>
+          <div class="misc-row">
+            <input id="misc-text" type="text" maxlength="14" placeholder="type an emoji or word" aria-label="Emoji or word to put on the stage">
+            <button id="misc-add" type="button">add</button>
+          </div>
+          <label class="file-btn misc-upload">upload an image<input id="misc-file" type="file" accept="image/*"></label>
         </div>
       </div>
 
@@ -691,11 +772,21 @@
       <p class="unseated" id="unseated"></p>
       <p class="removed" id="removed"></p>
       <div class="actions">
-        <button id="undo" type="button" disabled>undo swap</button>
-        <button id="reshuffle" type="button">reset swaps</button>
+        <button id="undo" type="button" disabled>undo</button>
+        <button id="shuffle" type="button" title="Shuffle singers within their sections (preferences still count)">shuffle</button>
         <button id="clear-prefs" type="button" disabled>clear all preferences</button>
         <button id="print" type="button">print</button>
-        <button id="export" type="button" title="Your spreadsheet with everyone's preferences and chairs filled in">download CSV</button>
+        <div class="export-wrap">
+          <button id="export-btn" type="button" aria-expanded="false" aria-controls="export-menu">export as…</button>
+          <div class="export-menu" id="export-menu" hidden>
+            <button type="button" data-fmt="png">png image</button>
+            <button type="button" data-fmt="pdf">pdf</button>
+            <button type="button" data-fmt="svg">svg (editable image)</button>
+            <button type="button" data-fmt="xlsx">excel</button>
+            <button type="button" data-fmt="csv">csv</button>
+            <button type="button" data-fmt="roster" title="Your spreadsheet with everyone's preferences and chairs filled in, to load again later">roster + preferences (csv)</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -753,12 +844,19 @@
 
   // ---------- data ----------
   let headers = [], records = [], nameOf = () => '';
+  const notes = new Map();   // name → what's in the spreadsheet's Notes column (or typed in the bubble)
+  let noteCols = [];         // the spreadsheet's Notes column(s)
+  const notesEdited = new Set();   // names whose note was changed on the page (for the export)
+  let noteEditing = null, noteDraft = '';   // the bubble's note being typed
   let seats = [];            // computed seat positions
   let placed = [];           // placed[seatIndex] = singer, or null for an empty seat
   let areas = { offstage: [], soloL: [], soloR: [] };   // singers moved out of the choir
   let areaBoxes = {};        // where each area is drawn (chart units), for dropping
-  const areaShift = { soloL: { dx: 0, dy: 0 }, soloR: { dx: 0, dy: 0 } };   // soloist boxes dragged away from their spot
+  const areaShift = { offstage: { dx: 0, dy: 0 }, soloL: { dx: 0, dy: 0 }, soloR: { dx: 0, dy: 0 } };   // boxes dragged away from their spot
+  let offHidden = false;     // the offstage box is collapsed to just its label
+  let frozenView = null;     // while the offstage box is dragged, the chart holds still
   let boxIsFree = () => true;
+  let offFree = () => true;   // set by draw(): can the offstage box sit here?
   let view = { minX: 0, minY: 0, maxX: 0, maxY: 0 };   // the chart's visible area (chart units)
   let stageFront = 0;        // the conductor's y, for dropping props near the front of the stage   // set by draw(): can a soloist box sit here without covering anything?
   const AREA_LABEL = { offstage: 'offstage', soloL: 'soloist', soloR: 'soloist' };
@@ -828,9 +926,7 @@
   }
 
   const csvField = v => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  function saveCSV(lines, filename) {
-    // BOM so Excel opens accented names correctly
-    const blob = new Blob(['\ufeff' + lines.map(r => r.map(v => csvField(String(v ?? ''))).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  function download(blob, filename) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
@@ -839,6 +935,11 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  function saveCSV(lines, filename) {
+    // BOM so Excel opens accented names correctly
+    download(new Blob(['\ufeff' + lines.map(r => r.map(v => csvField(String(v ?? ''))).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' }), filename);
+  }
+  const fileBase = () => (loadedName || 'choir').replace(/\.(csv|xlsx)$/i, '').replace(/ \(made-up names\)$/, '').replace(/^example$/, 'choir-example');
 
   // The loaded spreadsheet with the preference columns filled in from the chart
   function exportCSV() {
@@ -847,10 +948,16 @@
     PREF_COLS.forEach(([k, , label]) => {
       at[k] = prefCols[k] != null ? prefCols[k] : head.push(label) - 1;
     });
+    let noteAt = noteCols[0];
+    if (noteAt == null && notesEdited.size) noteAt = head.push('Notes') - 1;
     const out = records.map(r => {
       const row = head.map((_, i) => r[i] ?? '');
       const name = nameOf(r);
       if (!name) return row;
+      if (notesEdited.has(name)) {
+        noteCols.forEach(i => { row[i] = ''; });
+        row[noteAt] = notes.get(name) || '';
+      }
       const pr = getPref(name);
       row[at.row] = pr.front && pr.back ? 'front or back' : pr.front ? 'front' : pr.back ? 'back' : '';
       row[at.near] = pr.near.join('; ');
@@ -859,13 +966,12 @@
       row[at.chair] = chairs.has(name) ? 'yes' : '';
       return row;
     });
-    const base = (loadedName || 'choir').replace(/\.csv$/i, '').replace(/ \(made-up names\)$/, '').replace(/^example$/, 'choir-example');
-    saveCSV([head, ...out], `${base}-seating.csv`);
+    saveCSV([head, ...out], `${fileBase()}-roster.csv`);
   }
 
   function load(text, fileName) {
     $('error').textContent = '';
-    const rows = parseCSV(text);
+    const rows = Array.isArray(text) ? text : parseCSV(text);   // rows straight from an .xlsx, or CSV text
     if (rows.length < 2) { $('error').textContent = "That file doesn't seem to have a header row and singers."; return; }
     headers = rows[0].map(h => h.trim());
     records = rows.slice(1);
@@ -890,6 +996,15 @@
 
     // Skip note columns, preference columns and unnamed empty columns
     const isNote = h => /^(notes?|comments?)$/.test(h);
+    // Notes show up in the singer's bubble
+    notes.clear();
+    notesEdited.clear();
+    noteEditing = null;
+    noteCols = lower.map((h, i) => i).filter(i => isNote(lower[i]));
+    records.forEach(r => {
+      const text = noteCols.map(i => (r[i] || '').trim()).filter(Boolean).join('\n');
+      if (text && nameOf(r)) notes.set(nameOf(r), text);
+    });
     const prefIdx = Object.values(prefCols);
     const cols = headers.map((h, i) => i).filter(i => !used.includes(i) && !isNote(lower[i]) && !prefIdx.includes(i)
       && (headers[i] || records.some(r => (r[i] || '').trim())));
@@ -905,7 +1020,9 @@
     loadedName = fileName || '';
     setLocked(false);   // a new file starts with a fresh arrangement
     $('chart-area').hidden = false;
-    if (!rowsChosen) $('rows').value = 4;   // 4 rows unless the user has picked a number
+    // a sensible number of rows for the size of the choir (the Rows box can change it)
+    const count = records.filter(r => nameOf(r)).length;
+    $('rows').value = count <= 8 ? 1 : count <= 24 ? 2 : count <= 50 ? 3 : 4;
     arrange();
   }
 
@@ -1475,6 +1592,7 @@
 
   function select(name) {
     selected = selected === name ? null : name;
+    noteEditing = null;
     hideTip();
     draft = selected ? structuredClone(getPref(selected)) : null;
     draw();
@@ -1577,6 +1695,34 @@
     const sw = h('span', { className: 'sw' }); sw.style.setProperty('--dot', groupColor(p.ci));
     const x = h('button', { type: 'button', className: 'x', textContent: '×', title: 'Close', 'aria-label': 'Close', onclick: () => select(p.name) });
     const head = h('div', { className: 'bubble-head' }, sw, h('strong', { textContent: p.name }), h('span', { className: 'part', textContent: p.raw }), x);
+    let note;
+    if (noteEditing === p.name) {
+      // typing: Enter or ✓ saves, Shift+Enter starts a new line, Escape cancels
+      const box = role(h('textarea', { className: 'note-input', rows: 1, value: noteDraft, placeholder: 'Add note', 'aria-label': `Note for ${p.name}` }), 'note');
+      const fit = () => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 'px'; };
+      const save = () => {
+        const text = box.value.trim();
+        if (text) notes.set(p.name, text); else notes.delete(p.name);
+        notesEdited.add(p.name);
+        noteEditing = null;
+        renderPanel();
+      };
+      box.oninput = () => { noteDraft = box.value; fit(); };
+      box.onkeydown = e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); noteEditing = null; renderPanel(); }
+      };
+      const ok = h('button', { type: 'button', className: 'note-ok', textContent: '✓', title: 'Save note', 'aria-label': 'Save note', onclick: save });
+      note = h('div', { className: 'note-edit-row' }, box, ok);
+      requestAnimationFrame(() => { fit(); if (document.activeElement !== box) { box.focus({ preventScroll: true }); box.setSelectionRange(box.value.length, box.value.length); } });
+    } else if (notes.has(p.name)) {
+      const pencil = role(h('button', { type: 'button', className: 'note-pencil', textContent: '✎', title: 'Edit note', 'aria-label': 'Edit note',
+        onclick: () => { noteEditing = p.name; noteDraft = notes.get(p.name); renderPanel(); } }), 'note-pencil');
+      note = h('p', { className: 'bubble-notes' }, notes.get(p.name), ' ', pencil);
+    } else {
+      note = role(h('button', { type: 'button', className: 'note-add', textContent: 'Add note',
+        onclick: () => { noteEditing = p.name; noteDraft = ''; renderPanel(); } }), 'note-add');
+    }
 
     // row: front / back
     const tick = (key, text) => {
@@ -1609,7 +1755,7 @@
     const edgeLine = h('div', { className: 'pref-row' }, h('label', {}, edge, 'keep off the edge of a section'),
       $('grouping').value === 'mixed' ? '' : mark(st.edge, saved.noEdge && d.noEdge));
 
-    // swap (happens straight away; undo with "undo swap")
+    // swap (happens straight away; undo with "undo")
     const swap = typeahead(seated().map(q => q.name).filter(n => n !== p.name),
       n => swapSeats(i, placed.findIndex(q => q && q.name === n)), 'Swap seats with', 'swap');
     const swapLine = h('div', { className: 'pref-row' }, h('span', { className: 'lab', textContent: 'Swap with' }), swap);
@@ -1622,7 +1768,7 @@
     const foot = h('div', { className: 'bubble-foot' }, reset,
       h('span', { className: 'note' }), apply);
 
-    // chair and remove (these happen straight away; "undo swap" undoes them)
+    // chair and remove (these happen straight away; "undo" undoes them)
     const chairBox = role(h('input', { type: 'checkbox', checked: chairs.has(p.name) }), 'chair');
     chairBox.onchange = () => setChair(p.name, chairBox.checked);
     const rm = role(h('button', { type: 'button', className: 'remove-singer', textContent: 'remove from chart',
@@ -1640,7 +1786,7 @@
       return h('div', { className: 'pref-row note', textContent: `${list} asked ${verb} ${first}.` });
     };
 
-    panel.replaceChildren(head, rowLine, people('near', 'Next to', st.near), fromOthers('near', 'to sing next to'),
+    panel.replaceChildren(head, note, rowLine, people('near', 'Next to', st.near), fromOthers('near', 'to sing next to'),
       people('avoid', 'Not next to', st.avoid), fromOthers('avoid', 'not to sing next to'), edgeLine, swapLine, foot, extra);
     panel.hidden = false;
     placeBubble(i);
@@ -1721,18 +1867,20 @@
   }
 
   // Drag a soloist box around the free space (it never pushes the choir around)
+  // Drag a soloist box or the offstage box into free space
   function moveSoloBox(e, a) {
     if (e.button !== 0) return;
     e.preventDefault();
     const start = toChart(e), from = { ...areaShift[a] };
     const base = { ...areaBoxes[a], x: areaBoxes[a].x - from.dx, y: areaBoxes[a].y - from.dy };
+    if (a === 'offstage') frozenView = { ...view };   // hold the chart still while it moves (it can go past the edges)
     const move = ev => {
       const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
       const at = (sx, sy) => ({ ...base, x: base.x + sx, y: base.y + sy });
       const sh = areaShift[a];
       // try the full move, then sliding along just one direction
       for (const [sx, sy] of [[from.dx + dx, from.dy + dy], [from.dx + dx, sh.dy], [sh.dx, from.dy + dy]]) {
-        if (boxIsFree(a, at(sx, sy))) { sh.dx = sx; sh.dy = sy; break; }
+        if ((a === 'offstage' ? offFree : b => boxIsFree(a, b))(at(sx, sy))) { sh.dx = sx; sh.dy = sy; break; }
       }
       draw();
     };
@@ -1740,6 +1888,7 @@
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      if (frozenView) { frozenView = null; draw(); }   // now the chart makes room for it
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -1843,13 +1992,36 @@
     // Their space is always kept, so the chart doesn't jump when they appear mid-drag.
     const zoneH = h + 24, slot = w + 10;
     const areaW = n => Math.max(slot + 20, n * slot + 20);
-    const backY = Math.min(...seats.map(s => s.y)) - h / 2;
-    const offW = Math.max(3 * slot + 20, areas.offstage.length * slot + 20);
+    // offstage: behind the leftmost section, up to 6 singers a row
+    const OFF_ROW = 6, offN = areas.offstage.length;
+    const offCols = Math.max(3, Math.min(offN, OFF_ROW)), offRows = Math.max(1, Math.ceil(offN / OFF_ROW));
+    if (!offN) offHidden = false;
+    const offLabel = offHidden ? `offstage (${offN})` : 'offstage';
+    const offW = offHidden ? offLabel.length * 6.6 + 40 : offCols * slot + 20;
+    const offH = offHidden ? 24 : zoneH + (offRows - 1) * (h + 12);
+    const offX = Math.min(...seats.map(st => st.x)) - w / 2;
+    const under = seats.filter(st => st.x + w / 2 > offX - 10 && st.x - w / 2 < offX + offW + 10);
+    const offY = Math.min(...(under.length ? under : seats).map(st => st.y)) - h / 2 - 12 - offH;
     areaBoxes = {
-      offstage: { x: -offW / 2, y: backY - 10 - zoneH, w: offW, h: zoneH },
+      offstage: { x: offX, y: offY, w: offW, h: offH },
       soloL: { x: -110 - areaW(areas.soloL.length), y: podiumY - zoneH / 2, w: areaW(areas.soloL.length), h: zoneH },
       soloR: { x: 110, y: podiumY - zoneH / 2, w: areaW(areas.soloR.length), h: zoneH }
     };
+    // a dragged offstage box: anywhere clear of the choir, conductor, podium, obstructions and soloist boxes,
+    // as far out to the sides as you like (within reason)
+    const hits = (b, x1, y1, x2, y2) => b.x < x2 && b.x + b.w > x1 && b.y < y2 && b.y + b.h > y1;
+    const choirL = Math.min(...seats.map(st => st.x)), choirR = Math.max(...seats.map(st => st.x)), choirTop = Math.min(...seats.map(st => st.y));
+    offFree = b => b.x > choirL - 700 && b.x + b.w < choirR + 700 && b.y > choirTop - 400 && b.y + b.h < cY + 160
+      && !seats.some(st => hits(b, st.x - w / 2 - 8, st.y - h / 2 - 8, st.x + w / 2 + 8, st.y + h / 2 + 8))
+      && !hits(b, cX - 34, cY - 32, cX + 34, cY + 30)
+      && !(podium && hits(b, cX + podium.dx - podium.w / 2 - 6, cY + podium.dy - podium.h / 2 - 6, cX + podium.dx + podium.w / 2 + 6, cY + podium.dy + podium.h / 2 + 6))
+      && !obstacles.some(o => hits(b, o.x - 4, o.y + anchorY - 4, o.x + o.w + 4, o.y + anchorY + o.h + 4))
+      && ['soloL', 'soloR'].every(k => { const o = areaBoxes[k], sh = areaShift[k]; return !areas[k].length || !hits(b, o.x + sh.dx - 6, o.y + sh.dy - 6, o.x + sh.dx + o.w + 6, o.y + sh.dy + o.h + 6); });
+    {
+      const sh = areaShift.offstage, b = areaBoxes.offstage, moved = { ...b, x: b.x + sh.dx, y: b.y + sh.dy };
+      if (!offN) sh.dx = sh.dy = 0;                      // an empty box goes back to its spot
+      else if (offFree(moved)) areaBoxes.offstage = moved; else sh.dx = sh.dy = 0;
+    }
     // an empty offstage box isn't given room: while dragging it simply draws just above the chart
     const boxesXY = Object.entries(areaBoxes).filter(([a]) => a !== 'offstage' || areas.offstage.length).map(([, b]) => b);
     const xs = seats.map(s => s.x).concat(obstacles.flatMap(o => [o.x, o.x + o.w]), boxesXY.flatMap(b => [b.x - 10, b.x + b.w + 10]));
@@ -1860,8 +2032,9 @@
     }
     xs.push(cX - 30, cX + 30);   // and for the conductor, wherever they've been moved
     ys.push(cY - 40);
-    const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 50;
-    const minY = Math.min(...ys) - 8, maxY = Math.max(...ys, cY) + 40;
+    let minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 50;
+    let minY = Math.min(...ys) - 8, maxY = Math.max(...ys, cY) + 40;
+    if (frozenView) ({ minX, minY, maxX, maxY } = frozenView);
     svg.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
     view = { minX, minY, maxX, maxY };
     stageFront = cY;
@@ -1887,15 +2060,28 @@
 
     // the dotted area boxes (behind everything else)
     Object.entries(areaBoxes).forEach(([a, b]) => {
-      const movable = a !== 'offstage' && areas[a].length;
+      const movable = areas[a].length > 0;
       const g = el('g', { class: 'area' + (areas[a].length ? ' filled' : '') + (movable ? ' movable' : ''), 'data-area': a });
       const zone = el('rect', { class: 'zone', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 });
       g.append(el('rect', { class: 'zone-bg', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }), zone);
       if (movable) {
-        zone.append(el('title', {}, 'Drag to move this soloist spot'));
+        zone.append(el('title', {}, a === 'offstage' ? 'Drag to move the offstage box' : 'Drag to move this soloist spot'));
         zone.addEventListener('pointerdown', e => moveSoloBox(e, a));
       }
-      g.append(el('text', { class: 'area-label', x: b.x + b.w / 2, y: b.y + 13 }, AREA_LABEL[a]));
+      if (a === 'offstage' && areas.offstage.length) {
+        // "offstage" with a > that turns to v: click to hide or show who's there
+        const t = el('g', { class: 'area-toggle', tabindex: 0, role: 'button', 'aria-expanded': String(!offHidden),
+          'aria-label': offHidden ? `Show the ${offN} offstage` : 'Hide the offstage singers' });
+        const cx = b.x + b.w / 2 - 7, len = offLabel.length * 6.6;
+        t.append(el('rect', { class: 'toggle-hit', x: cx - len / 2 - 6, y: b.y + 2, width: len + 26, height: 18, rx: 5 }),
+          el('text', { class: 'area-label', x: cx, y: b.y + 13 }, offLabel),
+          el('path', { class: 'chev', d: offHidden ? 'M -2 -3.5 L 2 0 L -2 3.5' : 'M -3.5 -1.8 L 0 2 L 3.5 -1.8', transform: `translate(${(cx + len / 2 + 9).toFixed(1)} ${(b.y + 11.5).toFixed(1)})` }));
+        const flip = () => { offHidden = !offHidden; draw(); $('chart').querySelector('.area-toggle')?.focus({ preventScroll: true }); };
+        t.addEventListener('pointerdown', e => e.stopPropagation());
+        t.addEventListener('click', flip);
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+        g.append(t);
+      } else g.append(el('text', { class: 'area-label', x: b.x + b.w / 2, y: b.y + 13 }, AREA_LABEL[a]));
       svg.append(g);
     });
 
@@ -1939,9 +2125,13 @@
       square(p, s.x, s.y, { 'data-i': i }, { kind: 'seat', i });
     });
     Object.entries(areas).forEach(([a, list]) => {
-      const b = areaBoxes[a];
-      const x0 = b.x + b.w / 2 - (list.length - 1) * slot / 2;
-      list.forEach((p, idx) => square(p, x0 + idx * slot, b.y + zoneH - h / 2 - 5, { 'data-area': a, 'data-idx': idx }, { kind: 'area', area: a, idx }));
+      if (a === 'offstage' && offHidden) return;   // collapsed: just the label
+      const b = areaBoxes[a], perRow = a === 'offstage' ? OFF_ROW : list.length;
+      list.forEach((p, idx) => {
+        const r = Math.floor(idx / perRow), inRow = Math.min(perRow, list.length - r * perRow);
+        const x = b.x + b.w / 2 - (inRow - 1) * slot / 2 + (idx % perRow) * slot;
+        square(p, x, b.y + zoneH - h / 2 - 5 + r * (h + 12), { 'data-area': a, 'data-idx': idx }, { kind: 'area', area: a, idx });
+      });
     });
     svg.classList.toggle('names', show !== 'initials');
     fitText(svg);
@@ -2031,18 +2221,61 @@
       .reverse();
   }
 
+  // A whole section to the offstage box (and back again). Undo puts it back.
+  function sectionOffstage(key) {
+    const inSection = p => p && p.group === key;
+    const going = placed.filter(inSection).concat(areas.soloL.filter(inSection), areas.soloR.filter(inSection));
+    if (!going.length) { draw(); return; }
+    const snap = snapshot();
+    areas.soloL = areas.soloL.filter(p => !inSection(p));
+    areas.soloR = areas.soloR.filter(p => !inSection(p));
+    areas.offstage.push(...going);
+    if (locked) {
+      // fixed in place: everyone else stays put; their rows just close up
+      const rows = [...new Set(seats.filter((st, i) => inSection(placed[i])).map(st => st.row))];
+      placed = placed.map(p => inSection(p) ? null : p);
+      rows.forEach(r => respaceRow(r, rowPeople(r)));
+      draw();
+    } else arrange();   // re-seats the rest of the choir (this clears undo, so add this step back)
+    undoStack.push(snap); $('undo').disabled = false;
+  }
+  function sectionBack(key) {
+    const back = areas.offstage.filter(p => p.group === key);
+    if (!back.length) { draw(); return; }
+    const snap = snapshot();
+    areas.offstage = areas.offstage.filter(p => p.group !== key);
+    if (locked) {
+      // fixed in place: they join the end of the back row
+      const r = Math.max(...seats.map(st => st.row));
+      if (!respaceRow(r, rowPeople(r).concat(back))) areas.offstage.push(...back);
+      draw();
+    } else arrange();
+    undoStack.push(snap); $('undo').disabled = false;
+  }
+
   function chipDrag(chip) {
     chip.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || locked) return;
+      if (e.button !== 0) return;
       e.preventDefault();
       // Listen on the window: moving the chip in the page would drop pointer capture
       chip.classList.add('dragging');
       $('legend').classList.add('dragging');
-      let moved = false;
+      $('chart').classList.add('dragging-section');
+      let moved = false, ghost = null;
+      const offBox = () => $('chart').querySelector('.area[data-area="offstage"]');
+      // over the chart: is the pointer on the offstage box?
+      const onChart = ev => { const r = $('chart-box').getBoundingClientRect(); return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom; };
+      const inOffstage = ev => { const b = areaBoxes.offstage, pt = toChart(ev); return b && pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h; };
       const move = ev => {
         const under = document.elementFromPoint(ev.clientX, ev.clientY);
         const over = under?.closest('.chip');
         const laneEl = under?.closest('.lane');
+        // a copy of the tag follows the pointer out over the chart
+        const out = onChart(ev) || inOffstage(ev);   // the empty box can poke out above the chart
+        if (out && !ghost) { ghost = Object.assign(document.createElement('div'), { className: 'chip-ghost legend' }); const c = chip.cloneNode(true); c.style.cssText = 'border:none;background:none;padding:0;font:inherit;opacity:0.9'; ghost.append(c); document.body.append(ghost); }
+        if (ghost) { ghost.hidden = !out; ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
+        offBox()?.classList.toggle('drop-target', out && inOffstage(ev));
+        if (locked) return;   // fixed in place: sections can go offstage, but not be rearranged
         if (over && over !== chip && $('legend').contains(over)) {
           const r = over.getBoundingClientRect();
           const after = ev.clientX > r.left + r.width / 2;
@@ -2054,13 +2287,22 @@
           if (chip.parentNode !== chips) { chips.append(chip); moved = true; }
         }
       };
-      const up = () => {
+      const up = ev => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', up);
         chip.classList.remove('dragging');
         $('legend').classList.remove('dragging');
+        $('chart').classList.remove('dragging-section');
+        offBox()?.classList.remove('drop-target');
+        ghost?.remove();
+        if (ev.type === 'pointerup' && (onChart(ev) || inOffstage(ev))) {
+          // onto the chart: offstage box → the whole section goes offstage; anywhere else → they come back
+          if (inOffstage(ev)) sectionOffstage(chip.dataset.key); else sectionBack(chip.dataset.key);
+          return;
+        }
         if (moved) setLayout(layoutFromLegend(), chip.dataset.key);
+        else draw();
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
@@ -2190,14 +2432,75 @@
   }
 
   // ---------- wiring ----------
-  $('file').addEventListener('change', e => {
+  $('file').addEventListener('change', async e => {
     const f = e.target.files[0];
+    e.target.value = '';   // so the same file can be imported again after editing it
     if (!f) return;
-    f.text().then(t => {
-      load(t, f.name);
-      if (!$('error').textContent) $('intro').hidden = true;   // they've got the hang of it
-    });
+    if (/\.(xls|numbers|ods)$/i.test(f.name)) {
+      $('error').textContent = 'Please save that spreadsheet as .xlsx or .csv first, then import it.';
+      return;
+    }
+    try {
+      if (/\.xlsx$/i.test(f.name)) load(await readXlsx(await f.arrayBuffer()), f.name);
+      else load(await f.text(), f.name);
+    } catch (err) {
+      console.error(err);
+      $('error').textContent = "Sorry, that file couldn't be read. Try saving it as .csv and importing that.";
+      return;
+    }
+    if (!$('error').textContent) $('intro').hidden = true;   // they've got the hang of it
   });
+
+  // Read the first sheet of an .xlsx file into rows of text (it's a zip of XML files)
+  async function readXlsx(buf) {
+    const bytes = new Uint8Array(buf), dv = new DataView(buf);
+    let end = bytes.length - 22;
+    while (end >= 0 && dv.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw new Error('not a zip');
+    const entries = {};
+    let at = dv.getUint32(end + 16, true);
+    for (let k = dv.getUint16(end + 10, true); k > 0; k--) {
+      const method = dv.getUint16(at + 10, true), size = dv.getUint32(at + 20, true);
+      const nl = dv.getUint16(at + 28, true), xl = dv.getUint16(at + 30, true), cl = dv.getUint16(at + 32, true), local = dv.getUint32(at + 42, true);
+      entries[new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nl))] = { method, size, local };
+      at += 46 + nl + xl + cl;
+    }
+    const read = async name => {
+      const en = entries[name];
+      if (!en) return null;
+      const startAt = en.local + 30 + dv.getUint16(en.local + 26, true) + dv.getUint16(en.local + 28, true);
+      let data = bytes.subarray(startAt, startAt + en.size);
+      if (en.method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      return new DOMParser().parseFromString(new TextDecoder().decode(data), 'application/xml');
+    };
+    const all = (doc, tag) => [...doc.getElementsByTagNameNS('*', tag)];
+    // which file is the first sheet?
+    let sheetPath = 'xl/worksheets/sheet1.xml';
+    const wb = await read('xl/workbook.xml'), rels = await read('xl/_rels/workbook.xml.rels');
+    const first = wb && all(wb, 'sheet')[0];
+    if (first && rels) {
+      const id = first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || first.getAttribute('r:id');
+      const target = all(rels, 'Relationship').find(r => r.getAttribute('Id') === id)?.getAttribute('Target');
+      if (target) sheetPath = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//, '');
+    }
+    const ss = await read('xl/sharedStrings.xml');
+    const shared = ss ? all(ss, 'si').map(si => all(si, 't').map(t => t.textContent).join('')) : [];
+    const sheet = await read(sheetPath);
+    if (!sheet) throw new Error('no sheet');
+    const colOf = ref => { let n = 0; for (const ch of ref.replace(/\d+$/, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    const rows = [];
+    all(sheet, 'row').forEach(row => {
+      const out = [];
+      all(row, 'c').forEach((c, k) => {
+        const t = c.getAttribute('t'), v = all(c, 'v')[0]?.textContent ?? '';
+        const text = t === 's' ? shared[+v] ?? '' : t === 'inlineStr' ? all(c, 't').map(x => x.textContent).join('') : t === 'b' ? (v === '1' ? 'TRUE' : 'FALSE') : v;
+        const ref = c.getAttribute('r');
+        out[ref ? colOf(ref) : k] = text;
+      });
+      rows.push(Array.from(out, x => x ?? ''));
+    });
+    return rows.filter(r => r.some(c => String(c).trim()));
+  }
 
   $('example').addEventListener('click', () => {
     const names = ['Ada Moss', 'Ben Ortiz', 'Cleo Park', 'Dev Shah', 'Edie Lund', 'Finn Byrne', 'Gia Romano', 'Hal Kim',
@@ -2212,14 +2515,13 @@
     load(csv, 'example (made-up names)');
   });
 
-  $('template').addEventListener('click', () => {
-    const notes = [
+  const TEMPLATE_NOTES = [
       'Rename the Divisi headings however you like, e.g. a piece title like "Messiah" or "6-part divisi". Add or delete Divisi columns as needed.',
       'Write parts like S1, Sop 2, Alto, A2, T, Tenor 1, Bass II. Leave a cell blank if someone isn\'t singing that one.',
       'Row: front, back, or front or back. Next to / Not next to: names separated by semicolons. Keep off section edge and Needs chair: yes, or leave blank.',
-      'All the preference columns are optional; delete any you don\'t need. The seating chart ignores this Notes column.'
-    ];
-    saveCSV([
+      'All the preference columns are optional; delete any you don\'t need. Anything in this Notes column shows up when you click the singer on the chart.'
+  ];
+  const TEMPLATE_ROWS = (notes => [
       ['Name', 'Divisi 1', 'Divisi 2', 'Divisi 3', 'Row', 'Next to', 'Not next to', 'Keep off section edge', 'Needs chair', 'Notes'],
       ['Singer 1', 'S1', 'S1', 'S', 'front', 'Singer 2', '', '', '', notes[0]],
       ['Singer 2', 'S2', 'S1', 'S', '', '', '', '', '', notes[1]],
@@ -2230,9 +2532,122 @@
       ['Singer 7', 'T2', 'T', 'T', '', 'Singer 6; Singer 8', '', '', '', ''],
       ['Singer 8', 'B1', 'B1', 'B', '', '', '', '', '', ''],
       ['Singer 9', 'B2', 'B2', 'B', '', '', '', '', '', '']
-    ], 'choir-seating-template.csv');
+  ])(TEMPLATE_NOTES);
+  $('template').addEventListener('click', () => saveCSV(TEMPLATE_ROWS, 'choir-seating-template.csv'));
+
+  // The template drawn like a spreadsheet: column letters, row numbers, grid lines
+  let templatePNG = null;
+  function templatePicture() {
+    if (templatePNG) return templatePNG;
+    const K = 2, FONT = '13px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = FONT;
+    const wrap = (text, max) => {
+      const lines = [];
+      let line = '';
+      for (const word of String(text).split(' ')) {
+        const tryLine = line ? line + ' ' + word : word;
+        if (c.measureText(tryLine).width > max && line) { lines.push(line); line = word; } else line = tryLine;
+      }
+      return line ? lines.concat(line) : lines.length ? lines : [''];
+    };
+    const PADX = 8, LINE = 17, ROWNUM = 34, HEAD = 22;
+    const cols = TEMPLATE_ROWS[0].length;
+    const widths = Array.from({ length: cols }, (_, ci) => {
+      const max = ci === cols - 1 ? 300 : 150;
+      return Math.min(max, Math.max(56, ...TEMPLATE_ROWS.map((r, ri) => c.measureText(r[ci]).width * (ri === 0 ? 1.08 : 1)))) + 2 * PADX;
+    });
+    const cells = TEMPLATE_ROWS.map(r => r.map((v, ci) => wrap(v, widths[ci] - 2 * PADX - 8)));
+    const heights = cells.map(r => Math.max(...r.map(l => l.length)) * LINE + 8);
+    const W = ROWNUM + widths.reduce((a, b) => a + b, 0), H = HEAD + heights.reduce((a, b) => a + b, 0);
+    const canvas = Object.assign(document.createElement('canvas'), { width: (W + 1) * K, height: (H + 1) * K });
+    const g = canvas.getContext('2d');
+    g.scale(K, K);
+    g.translate(0.5, 0.5);
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f1f3f4'; g.fillRect(0, 0, W, HEAD); g.fillRect(0, 0, ROWNUM, H);
+    g.strokeStyle = '#d4d7db'; g.lineWidth = 1;
+    g.font = '11px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+    g.fillStyle = '#5f6368'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let x = ROWNUM;
+    widths.forEach((w, ci) => { g.fillText(String.fromCharCode(65 + ci), x + w / 2, HEAD / 2); x += w; });
+    let y = HEAD;
+    heights.forEach((h, ri) => { g.fillText(String(ri + 1), ROWNUM / 2, y + h / 2); y += h; });
+    // grid
+    g.beginPath();
+    x = ROWNUM; g.moveTo(x, 0); g.lineTo(x, H);
+    widths.forEach(w => { x += w; g.moveTo(x, 0); g.lineTo(x, H); });
+    y = HEAD; g.moveTo(0, y); g.lineTo(W, y);
+    heights.forEach(h => { y += h; g.moveTo(0, y); g.lineTo(W, y); });
+    g.moveTo(0, 0); g.lineTo(W, 0); g.moveTo(0, 0); g.lineTo(0, H);
+    g.stroke();
+    // cells (headings in bold)
+    g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#202124';
+    y = HEAD;
+    cells.forEach((r, ri) => {
+      g.font = (ri === 0 ? '600 ' : '') + FONT;
+      x = ROWNUM;
+      r.forEach((lines, ci) => {
+        lines.forEach((ln, k) => g.fillText(ln, x + PADX, y + 5 + k * LINE));
+        x += widths[ci];
+      });
+      y += heights[ri];
+    });
+    templatePNG = canvas.toDataURL('image/png');
+    return templatePNG;
+  }
+  // hover (or focus): a small picture; click: the full-size picture in a new tab
+  const peek = $('tpl-peek');
+  const showPeek = () => {
+    if (!peek.firstChild) peek.append(Object.assign(document.createElement('img'), { src: templatePicture(), alt: 'The template spreadsheet' }));
+    peek.hidden = false;
+  };
+  const hidePeek = () => { peek.hidden = true; };
+  $('template-preview').addEventListener('pointerenter', showPeek);
+  $('template-preview').addEventListener('pointerleave', hidePeek);
+  $('template-preview').addEventListener('focus', showPeek);
+  $('template-preview').addEventListener('blur', hidePeek);
+  // click: the template as a real table in a new tab, ready to copy into any spreadsheet
+  $('template-preview').addEventListener('click', () => {
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const [head, ...body] = TEMPLATE_ROWS;
+    const table = '<table id="t"><thead><tr>' + head.map(v => `<th>${esc(v)}</th>`).join('') + '</tr></thead><tbody>'
+      + body.map(r => '<tr>' + r.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+    const tsv = TEMPLATE_ROWS.map(r => r.map(v => String(v).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+    const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seating chart template</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f6f7f8; color: #202124; font: 13px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  button { font: inherit; padding: 6px 14px; border: 1px solid #c4c7cc; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { border-color: #5f6368; }
+  .done { color: #2e7d32; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  th, td { border: 1px solid #d4d7db; padding: 5px 9px; text-align: left; vertical-align: top; white-space: nowrap; }
+  th { background: #f1f3f4; font-weight: 600; }
+  td:last-child { white-space: normal; min-width: 22em; max-width: 32em; }
+</style>
+<div class="bar"><button id="copy" type="button">copy table</button><span id="msg"></span></div>
+<div class="wrap">${table}</div>
+<script>
+  const tsv = ${JSON.stringify(tsv)};
+  document.getElementById('copy').onclick = async () => {
+    const msg = document.getElementById('msg'), html = document.getElementById('t').outerHTML;
+    try {
+      // as a table (for spreadsheets) and as tab-separated text (for everything else)
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tsv], { type: 'text/plain' }) })]);
+    } catch (e) {
+      const range = document.createRange(); range.selectNode(document.getElementById('t'));
+      getSelection().removeAllRanges(); getSelection().addRange(range); document.execCommand('copy'); getSelection().removeAllRanges();
+    }
+    msg.textContent = 'Copied! Paste it into a spreadsheet.'; msg.className = 'done';
+  };
+<\/script>
+</html>`;
+    window.open(URL.createObjectURL(new Blob([page], { type: 'text/html' })), '_blank');
+    hidePeek();
   });
-  $('export').addEventListener('click', exportCSV);
   $('center-line').addEventListener('click', () => {
     showCenter = !showCenter;
     $('center-line').setAttribute('aria-pressed', String(showCenter));
@@ -2274,14 +2689,11 @@
     draw();
   });
 
-  let rowsChosen = false;
-  $('rows').addEventListener('change', () => { rowsChosen = true; });
   ['column', 'grouping', 'rows'].forEach(id => $(id).addEventListener('change', arrange));
-  $('reshuffle').addEventListener('click', arrange);
   function setLocked(on) {
     locked = on;
     $('lock').setAttribute('aria-pressed', String(on));
-    ['grouping', 'rows', 'reshuffle'].forEach(id => { $(id).disabled = on; });
+    ['grouping', 'rows', 'shuffle'].forEach(id => { $(id).disabled = on; });
     if (seats.length) draw();
   }
   $('lock').addEventListener('click', () => setLocked(!locked));
@@ -2560,8 +2972,8 @@
     else if (e.key === 'Escape') unpickStage();
   });
 
-  // ---------- stage props: chairs, mic stands, music stands, drums, people, pianos ----------
-  const PROP_NAME = { chair: 'chair', mic: 'mic stand', stand: 'music stand', drums: 'drum', guest: 'person', piano: 'piano' };
+  // ---------- stage props: chairs, mic stands, music stands, percussion, harps, strings, people, pianos ----------
+  const PROP_NAME = { chair: 'chair', mic: 'mic stand', stand: 'music stand', drums: 'percussion', harp: 'harp', strings: 'strings', guest: 'person', piano: 'piano', misc: 'misc. object' };
   // icons drawn in a 32 × 32 box centred on 0,0, in the current text colour
   const PROP_ICON = {
     chair: `<path d="M -13 -2 V 6 Q -13 10 -9 10 H 9 Q 13 10 13 6 V -2" fill="none" stroke="var(--chair)" stroke-width="3" stroke-linecap="round"/>
@@ -2575,20 +2987,53 @@
             <ellipse cx="0" cy="-11" rx="10" ry="3.2" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
             <path d="M -8.5 -7 L -4.5 0 L -1.5 -7.5 L 1.5 0 L 4.5 -7.5 L 8.5 -1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
             <path d="M -6 15 H 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
+    // a concert harp from the side: pillar, swooping neck, slanted soundbox, and a full set of strings
+    harp: `<path d="M -8.6 -13.22 V 14.2 M -7 -12.6 V 14.2 M -5.4 -11.81 V 12.18 M -3.8 -10.98 V 10.11 M -2.2 -10.26 V 8.04 M -0.6 -9.77 V 5.98 M 1 -9.6 V 3.91 M 2.6 -9.77 V 1.84 M 4.2 -10.26 V -0.23 M 5.8 -10.98 V -2.3 M 7.4 -11.81 V -4.36 M 9 -12.6 V -6.43 M 10.6 -13.22 V -8.5" stroke="currentColor" stroke-width="0.7"/>
+            <path d="M -6.5 13.6 L 13 -11.6 L 14.42 -10.5 L -3.65 15.8 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M -11 -14.6 L -10.5 -14.58 L -10 -14.53 L -9.5 -14.45 L -9 -14.33 L -8.5 -14.19 L -8 -14.01 L -7.5 -13.82 L -7 -13.6 L -6.5 -13.37 L -6 -13.12 L -5.5 -12.86 L -5 -12.6 L -4.5 -12.34 L -4 -12.08 L -3.5 -11.83 L -3 -11.6 L -2.5 -11.38 L -2 -11.19 L -1.5 -11.01 L -1 -10.87 L -0.5 -10.75 L 0 -10.67 L 0.5 -10.62 L 1 -10.6 L 1.5 -10.62 L 2 -10.67 L 2.5 -10.75 L 3 -10.87 L 3.5 -11.01 L 4 -11.19 L 4.5 -11.38 L 5 -11.6 L 5.5 -11.83 L 6 -12.08 L 6.5 -12.34 L 7 -12.6 L 7.5 -12.86 L 8 -13.12 L 8.5 -13.37 L 9 -13.6 L 9.5 -13.82 L 10 -14.01 L 10.5 -14.19 L 11 -14.33 L 11.5 -14.45 L 12 -14.53 L 12.5 -14.58 L 13 -14.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="-12.3" y="-14.6" width="2.6" height="29.8" rx="1" fill="currentColor"/>
+            <path d="M -13.5 15.2 H -3.15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="-11" cy="-15.1" r="1.9" fill="currentColor"/>`,
+    // a violin: corners and waist, f-holes, dark fingerboard over the body, tailpiece, scroll, and its bow
+    strings: `<g transform="rotate(35)">
+            <path d="M 0 -4 C 3.2 -4 5.4 -2.8 5.3 -0.4 C 5.2 1.4 4.4 2.2 5 3.1 C 3.4 3.4 3 4.6 3.1 5.4 C 3.2 6.4 3.6 7.4 5.2 7.7 C 4.8 8.4 6.6 9.2 6.6 11.4 C 6.6 14.2 4 16 0 16 C -4 16 -6.6 14.2 -6.6 11.4 C -6.6 9.2 -4.8 8.4 -5.2 7.7 C -3.6 7.4 -3.2 6.4 -3.1 5.4 C -3 4.6 -3.4 3.4 -5 3.1 C -4.4 2.2 -5.2 1.4 -5.3 -0.4 C -5.4 -2.8 -3.2 -4 0 -4 Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="M -2.5 5.6 c -1 1.2 0.6 3 -0.4 4.6 M 2.5 5.6 c 1 1.2 -0.6 3 0.4 4.6" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round"/>
+            <path d="M -0.75 -11 H 0.75 L 1.15 5.6 H -1.15 Z" fill="currentColor"/>
+            <path d="M -1.15 10.4 H 1.15 L 1.7 14.4 Q 0 15.1 -1.7 14.4 Z" fill="currentColor"/>
+            <path d="M -2.2 8.1 H 2.2" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+            <path d="M -0.4 5.6 V 10.4 M 0.4 5.6 V 10.4" stroke="currentColor" stroke-width="0.35"/>
+            <path d="M -1 -11 V -14.2 H 1 V -11 Z M -1 -12 h -1.5 M 1 -13.2 h 1.5" fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linecap="round"/>
+            <circle cx="0" cy="-15.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1"/>
+            <circle cx="0.25" cy="-15.5" r="0.55" fill="currentColor"/></g>
+            <g transform="rotate(-25)" stroke="currentColor" stroke-linecap="round">
+            <path d="M -15.5 3.4 L 15 3.4" stroke-width="0.9"/>
+            <path d="M -14 4.6 L 14.5 4.1" stroke-width="0.5" stroke-opacity="0.75"/>
+            <path d="M -15.5 3.4 V 5" stroke-width="1.6"/>
+            <path d="M 15 3.4 L 15 4.4" stroke-width="1"/></g>`,
     podium: `<rect x="-11" y="-11" width="22" height="22" rx="3" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2"/>`,
     guest: `<circle cx="0" cy="-8" r="5.5" fill="currentColor"/>
             <path d="M -10 15 Q -10 0 0 0 Q 10 0 10 15 Z" fill="currentColor"/>`,
-    // a grand piano seen from above: keyboard along the bottom (towards the audience... or the bench)
-    piano: `<path d="M -13 -15 H 1 Q 13 -15 13 -3 Q 13 3 8 5 Q 5 6 5 9 V 11 H -13 Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-            <rect x="-13" y="11" width="18" height="4.5" fill="var(--bg)" stroke="currentColor" stroke-width="1.4"/>
-            <path d="M -10 11 V 14 M -7 11 V 14 M -4 11 V 14 M -1 11 V 14 M 2 11 V 14" stroke="currentColor" stroke-width="1.2"/>`
+    // a grand piano from the front-left, lid propped open, on turned legs with its pedal lyre; bench in front
+    piano: `<path d="M -12 -1 L -2.5 -3 Q 5 -4.5 9.5 -6.5 Q 15.5 -9 16 -4.5 L 16 -0.5 Q 15.8 2.2 12.5 2.4 L -12 3.6 Z" fill="currentColor"/>
+            <path d="M -3.5 -3.6 L 1.5 -15.8 L 12 -15.8 Q 13.6 -15.8 12.6 -14.2 Q 9.2 -10.8 13.6 -7.6 Q 11 -6.2 9.3 -5.6 Q 4 -4 -3.5 -3.6 Z" fill="currentColor" stroke="var(--bg)" stroke-width="0.8" stroke-linejoin="round"/>
+            <path d="M -8.5 -2.4 L -7.2 -6.6 L -4 -7.4 L -5 -3.2 Z" fill="currentColor" stroke="var(--bg)" stroke-width="0.6" stroke-linejoin="round"/>
+            <path d="M -11.6 0.5 L -2.8 -1.3" stroke="var(--bg)" stroke-width="0.8"/>
+            <path d="M -10.6 0.3 v -0.9 M -9.4 0.05 v -0.9 M -7.6 -0.3 v -0.9 M -6.4 -0.55 v -0.9 M -5.2 -0.8 v -0.9" stroke="var(--bg)" stroke-width="0.45"/>
+            <path d="M -11 3.4 L -9 3.4 L -9.3 12.3 L -10.7 12.3 Z M -2.6 3 L -0.6 2.9 L -1 11.8 L -2.3 11.8 Z M 12.2 2.3 L 14.2 2.2 L 13.8 9.8 L 12.6 9.8 Z" fill="currentColor"/>
+            <g fill="currentColor"><circle cx="-10" cy="13.1" r="1"/><circle cx="-1.65" cy="12.6" r="0.95"/><circle cx="13.2" cy="10.6" r="0.9"/></g>
+            <path d="M -6.6 3.3 V 10.8 M -4.6 3.1 V 10.8" stroke="currentColor" stroke-width="0.9"/>
+            <rect x="-7.6" y="10.6" width="4" height="1.4" rx="0.3" fill="currentColor"/>
+            <rect x="-17" y="8.4" width="5.4" height="1.6" rx="0.4" fill="currentColor"/>
+            <path d="M -16.3 9.8 V 14.4 M -12.3 9.8 V 14.4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>`
   };
   const iconSVG = (kind, size) => `<svg width="${size}" height="${size}" viewBox="-17 -17 34 34" aria-hidden="true">${PROP_ICON[kind]}</svg>`;
   document.querySelectorAll('.palette').forEach(btn => btn.insertAdjacentHTML('afterbegin', iconSVG(btn.dataset.kind, 26)));
+  $('misc-btn').insertAdjacentHTML('afterbegin', `<svg width="26" height="26" viewBox="-17 -17 34 34" aria-hidden="true"><path d="M -2 -13 Q 0 -3 10 -1 Q 0 1 -2 11 Q -4 1 -14 -1 Q -4 -3 -2 -13 Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M 10 -14 Q 11 -10 15 -9 Q 11 -8 10 -4 Q 9 -8 5 -9 Q 9 -10 10 -14 Z" fill="currentColor"/></svg>`);
   $('add-obstacle').insertAdjacentHTML('afterbegin', `<svg width="26" height="26" viewBox="-17 -17 34 34" aria-hidden="true"><rect x="-13" y="-9" width="26" height="18" rx="3" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>`);
 
   const PROP_SIZE = 40;   // how big a prop is on the chart (chart units)
-  const sizeOf = kind => kind === 'piano' ? 90 : kind === 'chair' ? 24 : PROP_SIZE;   // a piano is a lot bigger than a mic stand; a spare chair is small
+  const propSize = o => o.size || sizeOf(o.kind);   // a misc. object or a piano can be resized
+  const sizeOf = kind => kind === 'piano' ? 90 : kind === 'harp' ? 50 : kind === 'chair' ? 24 : PROP_SIZE;   // a piano is a lot bigger than a mic stand; a spare chair is small
   // keep a prop inside the chart without changing its size
   const clampProp = (x, y, S = PROP_SIZE) => [
     Math.max(view.minX + S / 2, Math.min(view.maxX - S / 2, x)),
@@ -2596,18 +3041,26 @@
   ];
 
   function drawProp(o) {
-    const label = o.kind === 'guest' ? (o.label || '') : '';   // a person has no words on them unless they've been named
+    const label = o.kind === 'guest' ? (o.label || '') : '';
+    const name = o.kind === 'misc' ? (o.emoji || 'picture') : label || PROP_NAME[o.kind];   // a person has no words on them unless they've been named
     // props follow the choir, so keep them inside the chart if it has changed shape
-    const [px, py] = clampProp(o.x, o.y + anchorY, sizeOf(o.kind));
+    const [px, py] = clampProp(o.x, o.y + anchorY, propSize(o));
     const g = el('g', { class: 'prop ' + o.kind + (stageSel === o ? ' selected' : ''), transform: `translate(${px.toFixed(1)} ${py.toFixed(1)})`, tabindex: 0, role: 'img',
-      'aria-label': `${label || PROP_NAME[o.kind]}. Drag to move, drag off the chart (or press Delete) to remove${o.kind === 'guest' ? ', double-click to rename' : ''}.` });
-    const S = sizeOf(o.kind);
+      'aria-label': `${name}. Drag to move, drag off the chart (or press Delete) to remove${o.kind === 'guest' ? ', double-click to rename' : ''}.` });
+    const S = propSize(o);
     g.append(el('rect', { class: 'hit', x: -S / 2 - 2, y: -S / 2 - 2, width: S + 4, height: S + 4 + (label ? 12 : 0), rx: 6 }));
     const icon = el('g', { transform: `scale(${S / 34}) rotate(${o.rot || 0})` });
-    icon.innerHTML = PROP_ICON[o.kind];
+    if (o.kind === 'misc') {
+      if (o.img) icon.append(el('image', { href: o.img, x: -17, y: -17, width: 34, height: 34, preserveAspectRatio: 'xMidYMid meet' }));
+      else {
+        // one emoji fills the space; a word shrinks to fit
+        const n = [...new Intl.Segmenter().segment(o.emoji || '')].length;
+        icon.append(el('text', { 'font-size': n <= 1 ? 28 : Math.max(6, Math.min(26, 58 / o.emoji.length)) }, o.emoji));
+      }
+    } else icon.innerHTML = PROP_ICON[o.kind];
     g.append(icon);
     if (label) g.append(el('text', { class: 'prop-label', y: S / 2 + 10 }, label));
-    g.append(el('title', {}, (label || PROP_NAME[o.kind]) + ' (drag to move)'));
+    g.append(el('title', {}, name + ' (drag to move)'));
     // × in the top-right corner (shows on hover, or once it's clicked)
     const remove = el('g', { class: 'remove', transform: `translate(${S / 2 + 2} ${-S / 2 - 2})` });
     remove.append(el('title', {}, 'Remove'), el('circle', { r: 8 }), el('text', {}, '×'));
@@ -2711,9 +3164,96 @@
         removeStage(o);
       }
     });
+    if (o.kind === 'misc' || o.kind === 'piano') {
+      // drag the corner to make it bigger or smaller
+      const handle = el('rect', { class: 'handle', x: S / 2 - 7, y: S / 2 - 7, width: 9, height: 9, rx: 2 });
+      handle.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        e.preventDefault();
+        pickStage(o, g);
+        let snap = null;
+        const move = ev => {
+          const pt = toChart(ev);
+          const size = Math.round(Math.max(o.kind === 'piano' ? 50 : 20, Math.min(o.kind === 'piano' ? 220 : 200, 2 * Math.max(Math.abs(pt.x - px), Math.abs(pt.y - py)))));
+          if (!snap) { if (Math.abs(size - S) < 2) return; snap = snapshot(); }
+          o.size = size;
+          draw();
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', up);
+          if (snap) { undoStack.push(snap); $('undo').disabled = false; }
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+      });
+      g.append(handle);
+    }
     g.append(remove);
     return g;
   }
+
+  // Put a new object at the front of the stage, beside the conductor, in the first free spot
+  function placeAtFront(kind, extra = {}) {
+    const S = sizeOf(kind);
+    const onPodium = (x, y) => podium && Math.abs(x - stageX - podium.dx) < podium.w / 2 + S / 2 + 4
+      && Math.abs(y - (stageFront + podium.dy)) < podium.h / 2 + S / 2 + 4;
+    const free = (x, y) => !onPodium(x, y) && props.every(o => Math.hypot(o.x - x, o.y + anchorY - y) > (S + propSize(o)) / 2 + 4)
+      && Object.entries(areaBoxes).filter(([k]) => areas[k].length).every(([, b]) => x < b.x - S / 2 || x > b.x + b.w + S / 2 || y < b.y - S / 2 || y > b.y + b.h + S / 2);
+    let spot = null;
+    for (let k = 0; k < 40 && !spot; k++) {
+      // the piano goes to the conductor's left; other props alternate right and left
+      const side = kind === 'piano' ? -1 : k % 2 ? -1 : 1, step = kind === 'piano' ? k : Math.floor(k / 2);
+      const [x, y] = clampProp(stageX + side * (40 + S / 2 + step * (PROP_SIZE + 8)), stageFront, S);
+      if (free(x, y)) spot = [x, y];
+    }
+    const [x, y] = spot || clampProp(stageX + 60, stageFront, S);
+    remember();
+    props.push({ kind, x, y: y - anchorY, label: '', rot: 0, ...extra });
+    draw();
+  }
+
+  // misc.: a quick pick, anything typed (an emoji or a word), or an uploaded picture
+  const MISC_PICKS = ['🎺', '🎷', '🎸', '🪕', '🪗', '🌷', '🕯️', '🎄'];
+  $('misc-picks').append(...MISC_PICKS.map(e => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: e });
+    b.setAttribute('aria-label', 'Add ' + e);
+    b.addEventListener('click', () => { if (seats.length) placeAtFront('misc', { emoji: e }); });
+    return b;
+  }));
+  $('misc-btn').addEventListener('click', () => {
+    const open = $('misc').hidden;
+    $('misc').hidden = !open;
+    $('misc-btn').setAttribute('aria-expanded', String(open));
+    if (open) $('misc-text').focus();
+  });
+  const addTyped = () => {
+    const t = $('misc-text').value.trim();
+    if (!t || !seats.length) return;
+    placeAtFront('misc', { emoji: t });
+    $('misc-text').value = '';
+  };
+  $('misc-add').addEventListener('click', addTyped);
+  $('misc-text').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addTyped(); } });
+  $('misc-file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f || !seats.length) return;
+    // shrink it to a small picture (it never leaves the computer)
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 240 / Math.max(im.width, im.height));
+      const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(im.width * k)), height: Math.max(1, Math.round(im.height * k)) });
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      placeAtFront('misc', { img: c.toDataURL('image/png'), size: 60 });
+    };
+    im.onerror = () => URL.revokeObjectURL(url);
+    im.src = url;
+  });
 
   // The Stage palette: drag a chair onto a singer (or anywhere), or a prop anywhere on the chart
   document.querySelectorAll('.palette:not([data-kind="podium"])').forEach(btn => btn.addEventListener('pointerdown', e => {
@@ -2739,27 +3279,7 @@
       window.removeEventListener('pointercancel', up);
       ghost.remove();
       target?.classList.remove('drop-target');
-      const what = kind === 'chair' ? 'chair' : PROP_NAME[kind];
-      if (!moved) {
-        // a plain click drops it at the front of the stage, beside the conductor, in the first free spot
-        const S = sizeOf(kind);
-        const onPodium = (x, y) => podium && Math.abs(x - stageX - podium.dx) < podium.w / 2 + S / 2 + 4
-          && Math.abs(y - (stageFront + podium.dy)) < podium.h / 2 + S / 2 + 4;
-        const free = (x, y) => !onPodium(x, y) && props.every(o => Math.hypot(o.x - x, o.y + anchorY - y) > (S + sizeOf(o.kind)) / 2 + 4)
-          && Object.entries(areaBoxes).filter(([k]) => areas[k].length).every(([, b]) => x < b.x - S / 2 || x > b.x + b.w + S / 2 || y < b.y - S / 2 || y > b.y + b.h + S / 2);
-        let spot = null;
-        for (let k = 0; k < 40 && !spot; k++) {
-          // the piano goes to the conductor's left; other props alternate right and left
-          const side = kind === 'piano' ? -1 : k % 2 ? -1 : 1, step = kind === 'piano' ? k : Math.floor(k / 2);
-          const [x, y] = clampProp(stageX + side * (40 + S / 2 + step * (PROP_SIZE + 8)), stageFront, S);
-          if (free(x, y)) spot = [x, y];
-        }
-        const [x, y] = spot || clampProp(stageX + 60, stageFront, S);
-        remember();
-        props.push({ kind, x, y: y - anchorY, label: '', rot: kind === 'piano' ? 90 : 0 });
-        draw();
-        return;
-      }
+      if (!moved) { placeAtFront(kind); return; }   // a plain click drops it at the front of the stage
       if (ev.type !== 'pointerup') return;
       if (kind === 'chair') {
         const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.seat[data-name]');
@@ -2770,7 +3290,7 @@
       const pt = toChart(ev);
       const [x, y] = clampProp(pt.x, pt.y, sizeOf(kind));
       remember();
-      props.push({ kind, x, y: y - anchorY, label: '', rot: kind === 'piano' ? 90 : 0 });
+      props.push({ kind, x, y: y - anchorY, label: '', rot: 0 });
       draw();
     };
     window.addEventListener('pointermove', move);
@@ -2807,6 +3327,217 @@
     if (seats.map(s => s.row).join() === shape) { placed = before; areas = keepAreas; draw(); }
   });
   $('print').addEventListener('click', () => window.print());
+
+  // ---------- shuffle: singers swap places at random, but only within their own section ----------
+  $('shuffle').addEventListener('click', () => {
+    if (!seats.length || locked) return;
+    remember();
+    const bySection = new Map();
+    placed.forEach((p, i) => { if (p) { if (!bySection.has(p.gi)) bySection.set(p.gi, []); bySection.get(p.gi).push(i); } });
+    for (const spots of bySection.values()) {
+      const people = spots.map(i => placed[i]);
+      for (let k = people.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [people[k], people[j]] = [people[j], people[k]]; }
+      spots.forEach((i, k) => { placed[i] = people[k]; });
+    }
+    optimise();   // preferences still count
+    draw();
+  });
+
+  // ---------- export as… ----------
+  const setExport = open => { $('export-menu').hidden = !open; $('export-btn').setAttribute('aria-expanded', String(open)); };
+  $('export-btn').addEventListener('click', () => setExport($('export-menu').hidden));
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.export-wrap')) setExport(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('export-menu').hidden) { setExport(false); $('export-btn').focus(); } });
+  $('export-menu').addEventListener('click', async e => {
+    const fmt = e.target.closest('button')?.dataset.fmt;
+    if (!fmt || !seats.length) return;
+    setExport(false);
+    const base = fileBase();
+    try {
+      if (fmt === 'roster') exportCSV();
+      else if (fmt === 'csv') saveCSV(seatingRows(), `${base}-seating.csv`);
+      else if (fmt === 'xlsx') download(xlsx(seatingRows()), `${base}-seating.xlsx`);
+      else if (fmt === 'svg') download(new Blob([await chartSVG()], { type: 'image/svg+xml' }), `${base}-seating.svg`);
+      else {
+        const canvas = await chartPicture();
+        if (fmt === 'png') download(await new Promise(r => canvas.toBlob(r, 'image/png')), `${base}-seating.png`);
+        else download(pdfFromCanvas(canvas), `${base}-seating.pdf`);
+      }
+    } catch (err) {
+      $('error').textContent = "Sorry, that export didn't work in this browser.";
+      console.error(err);
+    }
+  });
+
+  // The singers row by row, back row first, each row left → right as the conductor sees it.
+  // No stage objects: just names (soloists and anyone offstage at the bottom).
+  function seatingRows() {
+    const rows = [...new Set(seats.map(st => st.row))].sort((a, b) => b - a);
+    const n = rows.length;
+    const out = [['Row', 'Singers, left to right (as the conductor sees them)']];
+    rows.forEach((r, k) => {
+      const num = n - k;
+      out.push([`Row ${num}` + (n > 1 && k === 0 ? ' (back)' : n > 1 && k === n - 1 ? ' (front)' : ''), ...rowPeople(r).map(p => p.name)]);
+    });
+    const solo = areas.soloL.concat(areas.soloR);
+    if (solo.length || areas.offstage.length) out.push([]);
+    if (solo.length) out.push(['Soloists', ...solo.map(p => p.name)]);
+    if (areas.offstage.length) out.push(['Offstage', ...areas.offstage.map(p => p.name)]);
+    return out;
+  }
+
+  // ---- a real .xlsx, built by hand: a few XML files in an uncompressed zip ----
+  function xlsx(rows) {
+    const esc = v => String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const colName = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+    const width = Math.max(2, ...rows.map(r => r.length));
+    const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+    const NS = 'http://schemas.openxmlformats.org';
+    const sheet = head + `<worksheet xmlns="${NS}/spreadsheetml/2006/main"><cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="${width}" width="22" customWidth="1"/></cols><sheetData>`
+      + rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => v === '' || v == null ? ''
+        : `<c r="${colName(ci)}${ri + 1}" t="inlineStr"${ri === 0 || ci === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>').join('')
+      + '</sheetData></worksheet>';
+    const files = {
+      '[Content_Types].xml': head + `<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+      '_rels/.rels': head + `<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+      'xl/workbook.xml': head + `<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${NS}/officeDocument/2006/relationships"><sheets><sheet name="Seating" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+      'xl/_rels/workbook.xml.rels': head + `<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+      'xl/styles.xml': head + `<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`,
+      'xl/worksheets/sheet1.xml': sheet
+    };
+    return new Blob([zipStore(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc32 = bytes => { let c = 0xffffffff; for (const b of bytes) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zipStore(files) {
+    const enc = new TextEncoder(), chunks = [], central = [];
+    let offset = 0;
+    for (const [name, text] of Object.entries(files)) {
+      const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+      const local = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, nm.length, 2], [28, 0, 2]]
+        .forEach(([at, v, size]) => size === 4 ? local.setUint32(at, v, true) : local.setUint16(at, v, true));
+      const cen = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, data.length, 4], [24, data.length, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]]
+        .forEach(([at, v, size]) => size === 4 ? cen.setUint32(at, v, true) : cen.setUint16(at, v, true));
+      chunks.push(new Uint8Array(local.buffer), nm, data);
+      central.push(new Uint8Array(cen.buffer), nm);
+      offset += 30 + nm.length + data.length;
+    }
+    const cdSize = central.reduce((t, c) => t + c.length, 0), count = Object.keys(files).length;
+    const end = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, count, 2], [10, count, 2], [12, cdSize, 4], [16, offset, 4], [20, 0, 2]]
+      .forEach(([at, v, size]) => size === 4 ? end.setUint32(at, v, true) : end.setUint16(at, v, true));
+    return new Blob([...chunks, ...central, new Uint8Array(end.buffer)]);
+  }
+
+  // ---- pictures of the chart: the live SVG with its colours and fonts written in, so it stands on its own ----
+  let fontCSS = null;
+  async function embeddedFont() {
+    // IBM Plex Mono, inlined so the picture uses the same lettering as the page (falls back to a plain monospace)
+    if (fontCSS != null) return fontCSS;
+    try {
+      let css = await (await fetch('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap')).text();
+      for (const url of new Set(css.match(/https:[^)]+\.(woff2|woff|ttf)/g) || [])) {
+        const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+        css = css.split(url).join(`data:font/woff2;base64,${btoa(bin)}`);
+      }
+      fontCSS = css;
+    } catch (e) { fontCSS = ''; }
+    return fontCSS;
+  }
+  const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
+    'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'display', 'visibility'];
+  async function chartSVG() {
+    // a clean picture: nobody picked, nothing highlighted
+    const keep = { selected, findText, stageSel };
+    selected = null; findText = ''; stageSel = null;
+    draw();
+    const live = $('chart'), copy = live.cloneNode(true);
+    const a = [live, ...live.querySelectorAll('*')], b = [copy, ...copy.querySelectorAll('*')];
+    a.forEach((node, i) => {
+      const cs = getComputedStyle(node);
+      STYLE_PROPS.forEach(prop => b[i].style.setProperty(prop, cs.getPropertyValue(prop)));
+      b[i].removeAttribute('class');
+      b[i].removeAttribute('tabindex');
+    });
+    a.forEach((node, i) => { if (node.matches?.('.remove, .handle, .rot, .hit, title')) b[i].remove(); });
+    ({ selected, findText, stageSel } = keep);
+    draw();
+    const { minX, minY, maxX, maxY } = view;
+    copy.setAttribute('xmlns', svgNS);
+    copy.setAttribute('width', Math.round(maxX - minX));
+    copy.setAttribute('height', Math.round(maxY - minY));
+    copy.removeAttribute('style');
+    copy.removeAttribute('role');
+    const bg = el('rect', { x: minX, y: minY, width: maxX - minX, height: maxY - minY, fill: getComputedStyle(document.body).backgroundColor });
+    copy.prepend(bg);
+    const font = await embeddedFont();
+    if (font) copy.prepend(el('style', {}, font));
+    return new XMLSerializer().serializeToString(copy);
+  }
+  // PNG / PDF: the chart with the piece's name and a colour key above it
+  async function chartPicture() {
+    const svgText = await chartSVG();
+    const img = new Image();
+    await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText); });
+    const K = 3, PAD = 24, w = img.width, h = img.height;   // 3× for crisp printing
+    const chips = [...$('legend').querySelectorAll('.chip .swatch')].map(sw => ({ text: sw.textContent, bg: getComputedStyle(sw).backgroundColor, fg: getComputedStyle(sw).color }));
+    const title = $('column').selectedOptions[0]?.textContent || '';
+    const top = PAD + (title ? 24 : 0) + (chips.length ? 30 : 0);
+    const canvas = Object.assign(document.createElement('canvas'), { width: (w + 2 * PAD) * K, height: (h + top + PAD) * K });
+    const c = canvas.getContext('2d');
+    c.scale(K, K);
+    const css = getComputedStyle(document.body);
+    c.fillStyle = css.backgroundColor;
+    c.fillRect(0, 0, w + 2 * PAD, h + top + PAD);
+    const fam = '"IBM Plex Mono", monospace';
+    let y = PAD;
+    if (title) {
+      c.fillStyle = css.color; c.font = `600 15px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'top';
+      c.fillText(title, PAD + w / 2, y);
+      y += 24;
+    }
+    if (chips.length) {
+      c.font = `600 11px ${fam}`;
+      const sizes = chips.map(ch => c.measureText(ch.text).width + 14);
+      let x = PAD + w / 2 - (sizes.reduce((t, v) => t + v, 0) + 6 * (chips.length - 1)) / 2;
+      chips.forEach((ch, i) => {
+        c.fillStyle = ch.bg;
+        c.beginPath(); c.roundRect(x, y, sizes[i], 20, 5); c.fill();
+        c.fillStyle = ch.fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(ch.text, x + sizes[i] / 2, y + 10.5);
+        x += sizes[i] + 6;
+      });
+    }
+    c.drawImage(img, PAD, top, w, h);
+    return canvas;
+  }
+  // A one-page PDF holding the picture (as a JPEG), fitted to a letter-size page
+  function pdfFromCanvas(canvas) {
+    const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), ch => ch.charCodeAt(0));
+    const wide = canvas.width >= canvas.height;
+    const W = wide ? 792 : 612, H = wide ? 612 : 792, M = 36;
+    const k = Math.min((W - 2 * M) / canvas.width, (H - 2 * M) / canvas.height);
+    const dw = canvas.width * k, dh = canvas.height * k, dx = (W - dw) / 2, dy = (H - dh) / 2;
+    const enc = new TextEncoder(), parts = [], offsets = [];
+    let len = 0;
+    const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const draw = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${dx.toFixed(2)} ${dy.toFixed(2)} cm /Im0 Do Q`;
+    put('%PDF-1.4\n');
+    const obj = (n, body) => { offsets[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+    obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+    obj(3, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`));
+    obj(4, () => { put(`<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`); put(jpeg); put('\nendstream'); });
+    obj(5, () => put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
+    const xref = len;
+    put(`xref\n0 6\n0000000000 65535 f \n` + offsets.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+    put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
 })();
 </script>
 <script>
