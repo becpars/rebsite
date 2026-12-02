@@ -15,6 +15,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* LinkedIn, resting on a cloud: placed by the script at the bottom of the page */
+    .cloud-link { position: absolute; z-index: 2; visibility: hidden; transform: translate(-50%, -50%); line-height: 0; color: var(--muted); opacity: 0.85; transition: opacity 0.15s, transform 0.15s; }
+    .cloud-link.placed { visibility: visible; }
+    .cloud-link:hover { color: var(--accent); opacity: 1; transform: translate(-50%, calc(-50% - 1px)); }
+  </style>
 </head>
 <body>
   <div class="wrap">
@@ -32,6 +38,19 @@
       </form>
     </main>
   </div>
+  <!-- Email, Facebook, Instagram and LinkedIn, each resting on a cloud somewhere (new spots each visit) -->
+  <a href="#" class="cloud-link" id="mail-link" aria-label="Email" title="Email">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="4" fill="currentColor"/><rect x="5" y="7.5" width="14" height="9.5" rx="1.3" fill="none" stroke="var(--bg)" stroke-width="1.6"/><path d="M5.6 8.3 12 13l6.4-4.7" fill="none" stroke="var(--bg)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  </a>
+  <a href="https://www.facebook.com/rmparsons" class="cloud-link" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="4" fill="currentColor"/><path fill="var(--bg)" d="M15.6 23v-8.3h2.8l.4-3.3h-3.2V9.3c0-.9.3-1.6 1.6-1.6h1.7V4.8c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H9.4v3.3h2.8V23z"/></svg>
+  </a>
+  <a href="https://www.instagram.com/becbonne/" class="cloud-link" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="4" fill="currentColor"/><rect x="5.5" y="5.5" width="13" height="13" rx="3.8" fill="none" stroke="var(--bg)" stroke-width="1.6"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="var(--bg)" stroke-width="1.6"/><circle cx="15.9" cy="8.1" r="0.95" fill="var(--bg)"/></svg>
+  </a>
+  <a href="https://www.linkedin.com/in/rmpars/" class="cloud-link" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="4" fill="currentColor"/><path fill="var(--bg)" d="M6.5 9.5h2.6V18H6.5zM7.8 5.6a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM10.9 9.5h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4.1V18h-2.6v-4.1c0-1 0-2.2-1.4-2.2s-1.6 1.1-1.6 2.1V18h-2.7z"/></svg>
+  </a>
 <script>
 function sparkle(el) {
   const rect = el.getBoundingClientRect();
@@ -59,6 +78,65 @@ function sparkle(el) {
 document.getElementById('send-btn').addEventListener('click', function() {
   sparkle(this);
 });
+
+// The email address is put together here rather than written out in the page, so spam bots are less likely to find it
+document.getElementById('mail-link').href = 'mailto:' + ['becpars', 'gmail.com'].join('@');
+
+// Put the social icons on clouds: look at the background photo (laid out the way the page shows it,
+// "cover" and centred), try random spots away from the edges and the form, and keep one that's white and cloudy.
+(() => {
+  const links = [...document.querySelectorAll('.cloud-link')];
+  const img = new Image();
+  let pixels = null, iw = 0, ih = 0;
+  function place() {
+    const taken = [];   // icons already placed this time, so two never share a spot
+    links.forEach(link => placeOne(link, taken));
+  }
+  function placeOne(link, taken) {
+    const W = document.documentElement.clientWidth, H = Math.max(window.innerHeight, document.documentElement.scrollHeight);
+    const pad = Math.max(60, Math.min(W, H) * 0.12);   // not too close to the edges
+    const form = document.querySelector('.wrap').getBoundingClientRect();
+    const keepOff = { l: form.left + scrollX - 40, r: form.right + scrollX + 40, t: form.top + scrollY - 40, b: form.bottom + scrollY + 40 };
+    const tryAt = (x, y) => {
+      if (!pixels) return 0;
+      const k = Math.max(W / iw, H / ih), ox = (W - iw * k) / 2, oy = (H - ih * k) / 2;
+      // a patch about the size of the icon, plus a little cloud around it
+      let sum = 0, n = 0, grey = 0;
+      for (let dy = -22; dy <= 22; dy += 11) for (let dx = -22; dx <= 22; dx += 11) {
+        const px = Math.floor((x + dx - ox) / k), py = Math.floor((y + dy - oy) / k);
+        if (px < 0 || py < 0 || px >= iw || py >= ih) return 0;
+        const i = (py * iw + px) * 4, r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+        sum += (r + g + b) / 3; grey += Math.max(r, g, b) - Math.min(r, g, b); n++;
+      }
+      return sum / n - grey / n;   // bright and colourless = cloud
+    };
+    let best = null, bestScore = -1;
+    for (let k = 0; k < 400; k++) {
+      const x = pad + Math.random() * (W - 2 * pad), y = pad + Math.random() * (Math.min(H, window.innerHeight) - 2 * pad);
+      if (x > keepOff.l && x < keepOff.r && y > keepOff.t && y < keepOff.b) continue;
+      if (taken.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 160)) continue;   // not right next to another icon
+      const score = tryAt(x, y);
+      if (score > 215) { best = [x, y]; break; }   // a good cloud: take the first one found (that's the random part)
+      if (score > bestScore) { bestScore = score; best = [x, y]; }
+    }
+    if (!best) best = [W - pad - taken.length * 60, window.innerHeight - pad];
+    taken.push(best);
+    link.style.left = best[0].toFixed(0) + 'px';
+    link.style.top = best[1].toFixed(0) + 'px';
+    link.classList.add('placed');
+  }
+  img.onload = () => {
+    iw = 300; ih = Math.round(img.naturalHeight * 300 / img.naturalWidth);   // a small copy is plenty to find clouds
+    const c = Object.assign(document.createElement('canvas'), { width: iw, height: ih }).getContext('2d');
+    c.drawImage(img, 0, 0, iw, ih);
+    try { pixels = c.getImageData(0, 0, iw, ih).data; } catch (e) { pixels = null; }
+    place();
+  };
+  img.onerror = place;
+  img.src = 'static/clouds.jpg';
+  let t;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(place, 200); });   // the clouds move when the window changes shape
+})();
 </script>
 </body>
 </html>
