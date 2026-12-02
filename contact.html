@@ -16,9 +16,9 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
   <link rel="stylesheet" href="style.css">
   <style>
-    /* the little icons: they start on a cloud and drift about, bouncing off the edges of the window */
-    .cloud-link { position: fixed; z-index: 0; visibility: hidden; transform: translate(-50%, -50%); line-height: 0; color: var(--muted); opacity: 0.85; transition: opacity 0.15s, transform 0.15s; }
-    .wrap { z-index: 1; }   /* they float behind the contact form, never over it */
+    /* the little icons: they start on a cloud and drift about, bouncing off the edges of the window,
+       the page's text and inputs, and each other, so they're never hidden and always clickable */
+    .cloud-link { position: fixed; z-index: 2; visibility: hidden; transform: translate(-50%, -50%); line-height: 0; color: var(--muted); opacity: 0.85; transition: opacity 0.15s, transform 0.15s; }
     .stop-moving { position: fixed; left: 50%; top: 18%; z-index: 3; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 0.2rem; font-size: 0.85rem; color: var(--muted); }
     .stop-moving label { display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.7rem; cursor: pointer; user-select: none; }
     .stop-moving input { accent-color: var(--accent); margin: 0; cursor: pointer; }
@@ -128,6 +128,7 @@ document.getElementById('mail-link').href = 'mailto:' + ['becpars', 'gmail.com']
       const x = pad + Math.random() * (W - 2 * pad), y = pad + Math.random() * (H - 2 * pad);
       if (x > keepOff.l && x < keepOff.r && y > keepOff.t && y < keepOff.b) continue;
       if (taken.some(([tx, ty]) => Math.hypot(x - tx, y - ty) < 160)) continue;   // not right next to another icon
+      if (walls(30).some(w => x > w.l && x < w.r && y > w.t && y < w.b)) continue;   // not on the checkbox or anything else
       const score = tryAt(x, y);
       if (score > 215) { best = [x, y]; break; }   // a good cloud: take the first one found (that's the random part)
       if (score > bestScore) { bestScore = score; best = [x, y]; }
@@ -140,6 +141,11 @@ document.getElementById('mail-link').href = 'mailto:' + ['becpars', 'gmail.com']
     show(link);
     link.classList.add('placed');
   }
+  // everything on the page the icons bounce off (in window coordinates), grown by an icon's half-width
+  const SOLID = '.wrap a.back, .wrap h1, .contact-form label, .contact-form input, .contact-form textarea, .contact-form button, #stop-moving label';
+  const R = 14;   // about half an icon, plus a hair
+  const walls = (grow = R) => [...document.querySelectorAll(SOLID)].map(el => el.getBoundingClientRect())
+    .filter(r => r.width && r.height).map(r => ({ l: r.left - grow, r: r.right + grow, t: r.top - grow, b: r.bottom + grow }));
   const show = link => { link.style.left = link._float.x.toFixed(1) + 'px'; link.style.top = link._float.y.toFixed(1) + 'px'; };
 
   // floating, like the old DVD logo: bounce off the edges of the window
@@ -154,14 +160,47 @@ document.getElementById('mail-link').href = 'mailto:' + ['becpars', 'gmail.com']
     last = now;
     if (!stopped) {
       const W = document.documentElement.clientWidth, H = window.innerHeight, edge = 16;
-      links.forEach(l => {
+      const ws = walls();
+      const moving = links.filter(l => l._float);
+      moving.forEach(l => {
         const f = l._float;
-        if (!f || l._hover) return;
+        if (l._hover) return;
+        const px = f.x, py = f.y;
         f.x += f.vx * dt; f.y += f.vy * dt;
+        // the page's text and inputs: bounce off whichever side it came in through
+        for (const w of ws) {
+          if (f.x <= w.l || f.x >= w.r || f.y <= w.t || f.y >= w.b) continue;
+          const fromSide = px <= w.l || px >= w.r, fromTopOrBottom = py <= w.t || py >= w.b;
+          if (fromSide && !fromTopOrBottom) { f.vx = -f.vx; f.x = px <= w.l ? w.l : w.r; }
+          else if (fromTopOrBottom && !fromSide) { f.vy = -f.vy; f.y = py <= w.t ? w.t : w.b; }
+          else {
+            // already inside (the page scrolled or changed under it): out by the nearest side
+            const d = [f.x - w.l, w.r - f.x, f.y - w.t, w.b - f.y], m = Math.min(...d);
+            if (m === d[0]) { f.x = w.l; f.vx = -Math.abs(f.vx); } else if (m === d[1]) { f.x = w.r; f.vx = Math.abs(f.vx); }
+            else if (m === d[2]) { f.y = w.t; f.vy = -Math.abs(f.vy); } else { f.y = w.b; f.vy = Math.abs(f.vy); }
+          }
+        }
+        // the edges of the window
         if (f.x < edge) { f.x = edge; f.vx = Math.abs(f.vx); } else if (f.x > W - edge) { f.x = W - edge; f.vx = -Math.abs(f.vx); }
         if (f.y < edge) { f.y = edge; f.vy = Math.abs(f.vy); } else if (f.y > H - edge) { f.y = H - edge; f.vy = -Math.abs(f.vy); }
-        show(l);
       });
+      // each other: a little bump, like billiard balls (one being hovered stays put)
+      for (let i = 0; i < moving.length; i++) for (let j = i + 1; j < moving.length; j++) {
+        const A = moving[i], B = moving[j], a = A._float, b = B._float;
+        const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy), min = 2 * R;
+        if (!dist || dist >= min) continue;
+        const nx = dx / dist, ny = dy / dist;
+        const va = a.vx * nx + a.vy * ny, vb = b.vx * nx + b.vy * ny;
+        if (va - vb > 0) {   // heading towards each other
+          if (A._hover) { b.vx -= 2 * vb * nx; b.vy -= 2 * vb * ny; }
+          else if (B._hover) { a.vx -= 2 * va * nx; a.vy -= 2 * va * ny; }
+          else { a.vx += (vb - va) * nx; a.vy += (vb - va) * ny; b.vx += (va - vb) * nx; b.vy += (va - vb) * ny; }
+        }
+        const push = (min - dist) / 2;
+        if (!A._hover) { a.x -= nx * push; a.y -= ny * push; }
+        if (!B._hover) { b.x += nx * push; b.y += ny * push; }
+      }
+      moving.forEach(show);
     }
     requestAnimationFrame(step);
   }
