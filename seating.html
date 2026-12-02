@@ -2528,16 +2528,42 @@
     return rows.filter(r => r.some(c => String(c).trim()));
   }
 
+  // The example choir (made-up names): three ways of splitting it, plus a few front-row singers who need chairs
   $('example').addEventListener('click', () => {
-    const names = ['Ada Moss', 'Ben Ortiz', 'Cleo Park', 'Dev Shah', 'Edie Lund', 'Finn Byrne', 'Gia Romano', 'Hal Kim',
-      'Iris Vale', 'Jun Mori', 'Kay Adler', 'Leo Novak', 'Mae Quinn', 'Nico Ruiz', 'Opal Grey', 'Pia Holt',
-      'Quin Ames', 'Rosa Dunn', 'Sam Webb', 'Tess Lowe', 'Uma Rhee', 'Vic Hale', 'Wren Cole', 'Xavi Pinto',
-      'Yara Bell', 'Zed Fox', 'Ana Cruz', 'Bo Strand', 'Cyd Lam', 'Dot Reyes', 'Eli Marsh', 'Fay Ito'];
-    const sec = ['S1', 'S2', 'A1', 'A2', 'T1', 'T2', 'B1', 'B2'];
-    const piece = ['S1', 'S2', 'A', 'A', 'T', 'T', 'B1', 'B2'];
-    const csv = ['Name,Section,Spring Concert']
-      .concat(names.map((n, i) => `${n},${sec[i % 8]},${i % 11 === 5 ? '' : piece[(i + (i % 3 === 0 ? 1 : 0)) % 8]}`))
-      .join('\n');
+    const csv = ['Name,4-part,3-part,Ave Maria,Row,Needs chair',
+      'Cleo Park,A,2,A1,front,yes',
+      'Dev Shah,A,2,A1,,',
+      'Kay Adler,A,2,A1,,',
+      'Leo Novak,A,2,A1,,',
+      'Sam Webb,A,1,A2,,',
+      'Tess Lowe,A,1,A2,,',
+      'Ana Cruz,A,1,A2,,',
+      'Bo Strand,A,1,A2,,',
+      'Gia Romano,B,3,B1,,',
+      'Hal Kim,B,3,B1,front,yes',
+      'Opal Grey,B,3,B1,,',
+      'Pia Holt,B,3,B1,,',
+      'Wren Cole,B,3,B2,,',
+      'Xavi Pinto,B,3,B2,,',
+      'Eli Marsh,B,3,B2,front,yes',
+      'Fay Ito,B,3,B2,,',
+      'Ada Moss,S,1,S1,front,yes',
+      'Ben Ortiz,S,1,S1,,',
+      'Iris Vale,S,1,S1,,',
+      'Jun Mori,S,1,S1,,',
+      'Quin Ames,S,1,S2,,',
+      'Rosa Dunn,S,1,S2,,',
+      'Yara Bell,S,1,S2,front,yes',
+      'Zed Fox,S,1,S2,front,yes',
+      'Edie Lund,T,2,T1,,',
+      'Finn Byrne,T,2,T1,,',
+      'Mae Quinn,T,2,T1,,',
+      'Nico Ruiz,T,2,T1,,',
+      'Uma Rhee,T,3,T2,front,yes',
+      'Vic Hale,T,3,T2,,',
+      'Cyd Lam,T,3,T2,,',
+      'Dot Reyes,T,3,T2,,'
+    ].join('\n');
     load(csv, 'example (made-up names)');
   });
 
