@@ -2191,12 +2191,17 @@
       row.append(lab, chips, document.createElement('span'));
       return row;
     };
-    // fixed in place: the section order can't change, so the section tags are hidden until it's turned off
-    $('legend').hidden = locked;
+    // fixed in place: the section order can't change, so the section tags are hidden until it's turned off.
+    // Their space stays exactly as it was, so nothing else on the page moves.
+    const lg = $('legend');
     $('drag-hint').style.visibility = locked ? 'hidden' : '';
     if (locked) {
-      $('legend').replaceChildren();
+      if (!lg.style.height) lg.style.height = lg.offsetHeight + 'px';
+      lg.style.visibility = 'hidden';
+      lg.replaceChildren();
     } else {
+      lg.style.height = '';
+      lg.style.visibility = '';
       const backToFront = shownLayout.slice().reverse();
       const many = backToFront.length > 1;
       $('legend').replaceChildren(
