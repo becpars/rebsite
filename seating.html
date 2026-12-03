@@ -722,7 +722,7 @@
         <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
         <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
         <li><b>shuffle</b> mixes singers up within their sections, still keeping their preferences.</li>
-        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg) or one for every piece in <b>Seat by</b>, the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences, chairs and seats: import it again later and the chart comes back exactly as it was. Your chart is also kept in this browser, so a refresh won't lose it.</li>
+        <li><b>export as…</b> saves a picture of the chart (png, pdf, svg) or one for every piece in <b>Seat by</b>, the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences, chairs and seats: import it again later and the chart comes back exactly as it was. A png saved from here works the same way: import it and the chart comes back. Your chart is also kept in this browser, so a refresh won't lose it.</li>
       </ul>
     </div>
     <main>
@@ -734,7 +734,7 @@
 
     <p class="intro" id="intro">Start by uploading a spreadsheet of your singers and their divisi. Download the template for spreadsheet formatting guidance.</p>
     <div class="load">
-      <label class="file-btn">import spreadsheet<input id="file" type="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      <label class="file-btn">import spreadsheet<input id="file" type="file" accept=".csv,.xlsx,.png,image/png,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
       <button id="example" type="button">try an example</button>
       <span class="tpl">
         <button id="template-preview" type="button" aria-describedby="tpl-peek">preview template</button>
@@ -826,7 +826,7 @@
             <button type="button" data-fmt="png">png image</button>
             <button type="button" data-fmt="pdf">pdf</button>
             <button type="button" data-fmt="svg">svg (editable image)</button>
-            <button type="button" data-fmt="pdf-all" class="every" title="One page for each piece in Seat by">pdf, every piece</button>
+            <button type="button" data-fmt="pdf-all" class="every" title="One page for each piece in Seat by">multi-page pdf (every piece)</button>
             <button type="button" data-fmt="png-all" class="every" title="One picture for each piece in Seat by, in a .zip">png, every piece (.zip)</button>
             <button type="button" data-fmt="xlsx">excel</button>
             <button type="button" data-fmt="csv">csv</button>
@@ -1085,6 +1085,24 @@
     clearUndo();
     return true;
   }
+  // Everything needed to rebuild the page: the spreadsheet, the chart, and what was changed on the page
+  const fullState = () => ({
+    headers, records, loadedName, introHidden: $('intro').hidden, chart: chartState(),
+    prefs: [...prefs], chairs: [...chairs], notes: [...notes], notesEdited: [...notesEdited]
+  });
+  function restoreAll(saved) {
+    if (!saved?.headers?.length || !saved.records?.length) return false;
+    load([saved.headers, ...saved.records], saved.loadedName || '');
+    if ($('error').textContent) return false;
+    restoreChart(saved.chart);
+    prefs.clear(); (saved.prefs || []).forEach(([name, pr]) => prefs.set(name, pr));
+    chairs = new Set(saved.chairs || []);
+    notes.clear(); (saved.notes || []).forEach(([name, text]) => notes.set(name, text));
+    notesEdited.clear(); (saved.notesEdited || []).forEach(name => notesEdited.add(name));
+    if (saved.introHidden) $('intro').hidden = true;
+    draw();
+    return true;
+  }
   const SAVE_KEY = 'seating-chart';
   let saveTimer = null, savePaused = false;
   function saveSoon() {
@@ -1092,10 +1110,7 @@
     saveTimer = setTimeout(() => {
       if (savePaused || !records.length) return;
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          headers, records, loadedName, introHidden: $('intro').hidden, chart: chartState(),
-          prefs: [...prefs], chairs: [...chairs], notes: [...notes], notesEdited: [...notesEdited]
-        }));
+        localStorage.setItem(SAVE_KEY, JSON.stringify(fullState()));
       } catch (e) {}   // private window or full storage: the page still works, it just won't remember
     }, 400);
   }
@@ -2611,7 +2626,16 @@
       return;
     }
     try {
-      if (/\.xlsx$/i.test(f.name)) load(await readXlsx(await f.arrayBuffer()), f.name);
+      if (/\.png$/i.test(f.name) || f.type === 'image/png') {
+        const saved = chartFromPng(new Uint8Array(await f.arrayBuffer()));
+        if (!saved) {
+          $('error').textContent = "That picture doesn't have a chart saved inside it. Only pngs exported from this page can be imported.";
+          return;
+        }
+        $('error').textContent = '';
+        restoreAll(saved);
+      }
+      else if (/\.xlsx$/i.test(f.name)) load(await readXlsx(await f.arrayBuffer()), f.name);
       else load(await f.text(), f.name);
     } catch (err) {
       console.error(err);
@@ -2922,15 +2946,21 @@
   $('zoom-out').addEventListener('click', () => { zoomAt = Math.max(0, zoomAt - 1); applyZoom(); });
   window.addEventListener('resize', () => { if (zoomAt) applyZoom(); });
 
-  // "stage objects" menu: opens under its button, can be dragged by its title bar
+  // "stage objects" menu: opens just right of the choir, out of the way (or under its button when there's no room),
+  // and can be dragged by its title bar
   const objs = $('objects');
   function setObjects(open) {
     objs.hidden = !open;
     $('objects-btn').setAttribute('aria-expanded', String(open));
     if (open && !objs.dataset.moved) {
-      const r = $('objects-btn').getBoundingClientRect();
-      objs.style.left = Math.max(8, Math.min(innerWidth - objs.offsetWidth - 8, r.left)) + 'px';
-      objs.style.top = Math.min(innerHeight - objs.offsetHeight - 8, r.bottom + 6) + 'px';
+      const btn = $('objects-btn').getBoundingClientRect(), w = objs.offsetWidth, h = objs.offsetHeight;
+      const rects = [...$('chart').querySelectorAll('.seat[data-name]')].map(s => s.getBoundingClientRect());
+      const right = rects.length ? Math.max(...rects.map(r => r.right)) : 0, top = rects.length ? Math.min(...rects.map(r => r.top)) : 0;
+      let x, y;
+      if (rects.length && right + 24 + w <= innerWidth - 8) { x = right + 24; y = top; }
+      else { x = btn.left; y = btn.bottom + 6; }
+      objs.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px';
+      objs.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
     }
   }
   $('objects-btn').addEventListener('click', () => setObjects(objs.hidden));
@@ -3594,14 +3624,14 @@
       else if (fmt === 'png-all') {
         const files = {}, slug = t => t.trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-') || 'piece';
         for (const [i, pg] of (await everyPiece()).entries()) {
-          const blob = await new Promise(r => pg.canvas.toBlob(r, 'image/png'));
+          const blob = await pngWithChart(pg.canvas, pg.state);
           files[`${String(i + 1).padStart(2, '0')}-${slug(pg.name)}.png`] = new Uint8Array(await blob.arrayBuffer());
         }
         download(zipStore(files), `${base}-seating-every-piece.zip`);
       }
       else {
         const canvas = await chartPicture();
-        if (fmt === 'png') download(await new Promise(r => canvas.toBlob(r, 'image/png')), `${base}-seating.png`);
+        if (fmt === 'png') download(await pngWithChart(canvas, fullState()), `${base}-seating.png`);
         else download(pdfFromCanvas(canvas), `${base}-seating.pdf`);
       }
     } catch (err) {
@@ -3650,6 +3680,42 @@
   }
   const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc32 = bytes => { let c = 0xffffffff; for (const b of bytes) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  // ---- the chart, hidden inside exported pngs (an iTXt text chunk), so a png can be imported again ----
+  const PNG_KEY = 'seating-chart';
+  async function pngWithChart(canvas, state) {
+    const png = new Uint8Array(await (await new Promise(r => canvas.toBlob(r, 'image/png'))).arrayBuffer());
+    const enc = new TextEncoder(), kw = enc.encode(PNG_KEY), body = enc.encode(JSON.stringify(state));
+    // keyword, 0, not compressed (0), method 0, no language (0), no translated keyword (0), then the text
+    const chunk = new Uint8Array(12 + kw.length + 5 + body.length), dv = new DataView(chunk.buffer);
+    const len = kw.length + 5 + body.length;
+    dv.setUint32(0, len);
+    chunk.set(enc.encode('iTXt'), 4);
+    chunk.set(kw, 8);
+    chunk.set(body, 8 + kw.length + 5);
+    dv.setUint32(8 + len, crc32(chunk.subarray(4, 8 + len)));
+    const end = png.length - 12;   // the last chunk is IEND: ours goes just before it
+    return new Blob([png.subarray(0, end), chunk, png.subarray(end)], { type: 'image/png' });
+  }
+  function chartFromPng(bytes) {
+    const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (bytes.length < 8 || sig.some((b, i) => bytes[i] !== b)) return null;
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), dec = new TextDecoder();
+    for (let at = 8; at + 12 <= bytes.length;) {
+      const len = dv.getUint32(at), type = dec.decode(bytes.subarray(at + 4, at + 8));
+      if (type === 'iTXt') {
+        const data = bytes.subarray(at + 8, at + 8 + len);
+        let i = data.indexOf(0);
+        if (dec.decode(data.subarray(0, i)) === PNG_KEY && data[i + 1] === 0) {
+          i = data.indexOf(0, i + 3);   // end of the language tag
+          i = data.indexOf(0, i + 1);   // end of the translated keyword
+          try { return JSON.parse(dec.decode(data.subarray(i + 1))); } catch (e) { return null; }
+        }
+      }
+      if (type === 'IEND') break;
+      at += 12 + len;
+    }
+    return null;
+  }
   function zipStore(files) {
     const enc = new TextEncoder(), chunks = [], central = [];
     let offset = 0;
@@ -3691,7 +3757,29 @@
   }
   const STYLE_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin',
     'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'display', 'visibility'];
+  // Pictures are always drawn in the light colours on white, whatever the page looks like.
+  // The switch happens between paints, so the page never flickers.
+  function inLight(fn) {
+    const root = document.documentElement, was = root.dataset.theme;
+    root.dataset.theme = 'light';
+    try { return fn(); } finally { if (was == null) delete root.dataset.theme; else root.dataset.theme = was; }
+  }
+  const PAPER = '#ffffff';
   async function chartSVG() {
+    const copy = inLight(cleanCopy);
+    const { minX, minY, maxX, maxY } = view;
+    copy.setAttribute('xmlns', svgNS);
+    copy.setAttribute('width', Math.round(maxX - minX));
+    copy.setAttribute('height', Math.round(maxY - minY));
+    copy.removeAttribute('style');
+    copy.removeAttribute('role');
+    const bg = el('rect', { x: minX, y: minY, width: maxX - minX, height: maxY - minY, fill: PAPER });
+    copy.prepend(bg);
+    const font = await embeddedFont();
+    if (font) copy.prepend(el('style', {}, font));
+    return new XMLSerializer().serializeToString(copy);
+  }
+  function cleanCopy() {
     // a clean picture: nobody picked, nothing highlighted
     const keep = { selected, findText, stageSel };
     selected = null; findText = ''; stageSel = null;
@@ -3707,17 +3795,7 @@
     a.forEach((node, i) => { if (node.matches?.('.remove, .handle, .rot, .hit, title')) b[i].remove(); });
     ({ selected, findText, stageSel } = keep);
     draw();
-    const { minX, minY, maxX, maxY } = view;
-    copy.setAttribute('xmlns', svgNS);
-    copy.setAttribute('width', Math.round(maxX - minX));
-    copy.setAttribute('height', Math.round(maxY - minY));
-    copy.removeAttribute('style');
-    copy.removeAttribute('role');
-    const bg = el('rect', { x: minX, y: minY, width: maxX - minX, height: maxY - minY, fill: getComputedStyle(document.body).backgroundColor });
-    copy.prepend(bg);
-    const font = await embeddedFont();
-    if (font) copy.prepend(el('style', {}, font));
-    return new XMLSerializer().serializeToString(copy);
+    return copy;
   }
   // PNG / PDF: the chart with the piece's name and a colour key above it
   async function chartPicture() {
@@ -3725,19 +3803,21 @@
     const img = new Image();
     await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText); });
     const K = 3, PAD = 24, w = img.width, h = img.height;   // 3× for crisp printing
-    const chips = [...$('legend').querySelectorAll('.chip .swatch')].map(sw => ({ text: sw.textContent, bg: getComputedStyle(sw).backgroundColor, fg: getComputedStyle(sw).color }));
+    const { chips, ink } = inLight(() => ({
+      chips: [...$('legend').querySelectorAll('.chip .swatch')].map(sw => ({ text: sw.textContent, bg: getComputedStyle(sw).backgroundColor, fg: getComputedStyle(sw).color })),
+      ink: getComputedStyle(document.body).color
+    }));
     const title = $('column').selectedOptions[0]?.textContent || '';
     const top = PAD + (title ? 24 : 0) + (chips.length ? 30 : 0);
     const canvas = Object.assign(document.createElement('canvas'), { width: (w + 2 * PAD) * K, height: (h + top + PAD) * K });
     const c = canvas.getContext('2d');
     c.scale(K, K);
-    const css = getComputedStyle(document.body);
-    c.fillStyle = css.backgroundColor;
+    c.fillStyle = PAPER;
     c.fillRect(0, 0, w + 2 * PAD, h + top + PAD);
     const fam = '"IBM Plex Mono", monospace';
     let y = PAD;
     if (title) {
-      c.fillStyle = css.color; c.font = `600 15px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'top';
+      c.fillStyle = ink; c.font = `600 15px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'top';
       c.fillText(title, PAD + w / 2, y);
       y += 24;
     }
@@ -3795,11 +3875,11 @@
       rows: $('rows').value, unseated: $('unseated').textContent, error: $('error').textContent
     };
     savePaused = true;
-    const current = await chartPicture();
+    const current = await chartPicture(), currentState = fullState();
     const pages = [];
     try {
       for (const o of sel.options) {
-        if (o.value === here) { pages.push({ name: o.textContent, canvas: current }); continue; }
+        if (o.value === here) { pages.push({ name: o.textContent, canvas: current, state: currentState }); continue; }
         // work on copies, so the real singers are never changed
         seats = saved.seats.slice();
         placed = saved.placed.map(copy);
@@ -3809,7 +3889,7 @@
         $('rows').value = saved.rows;
         sel.value = o.value;
         arrange();
-        pages.push({ name: o.textContent, canvas: await chartPicture() });
+        pages.push({ name: o.textContent, canvas: await chartPicture(), state: fullState() });
       }
     } finally {
       sel.value = here;
@@ -3828,19 +3908,7 @@
 
   // ---------- pick up where they left off (after a refresh) ----------
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if (saved?.headers?.length && saved.records?.length) {
-      load([saved.headers, ...saved.records], saved.loadedName || '');
-      if (!$('error').textContent) {
-        restoreChart(saved.chart);
-        prefs.clear(); (saved.prefs || []).forEach(([name, pr]) => prefs.set(name, pr));
-        chairs = new Set(saved.chairs || []);
-        notes.clear(); (saved.notes || []).forEach(([name, text]) => notes.set(name, text));
-        notesEdited.clear(); (saved.notesEdited || []).forEach(name => notesEdited.add(name));
-        if (saved.introHidden) $('intro').hidden = true;
-        draw();
-      }
-    }
+    restoreAll(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'));
   } catch (e) { console.error('saved chart unreadable:', e); }
 })();
 </script>
