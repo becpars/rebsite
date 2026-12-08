@@ -354,6 +354,24 @@
      and are skipped. A song shows up in the menu once it has at least one chord line.
      A song starts in the key it's written in here; the key menu can move it anywhere. */
   const SONGS = {
+    'chromatic-ascent': {
+      title: 'Vocal Warmups - Chromatic Ascent',
+      chords: `
+        C
+        C#
+        D
+        D#
+        E
+        F
+        F#
+        G
+        G#
+        A
+        A#
+        B
+        C
+      `,
+    },
     'amazing-grace': {
       title: 'Amazing Grace',
       chords: `
@@ -587,11 +605,15 @@
 
   let voicings = [];
   function voiceAll() {
-    let prev = null;
+    let prev = null, prevBass = null;
     voicings = chords.map(c => {
       const upper = upperVoices(c, prev);
       prev = upper;
-      return { bass: lowest(c.bass, 36), upper };
+      // the bass sits between C2 and B2, but steps up rather than leaping down an octave (B → C)
+      let bass = lowest(c.bass, 36);
+      if (prevBass !== null && bass + 12 - prevBass > 0 && bass + 12 - prevBass <= 2) bass += 12;
+      prevBass = bass;
+      return { bass, upper };
     });
   }
 
