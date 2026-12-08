@@ -1030,9 +1030,9 @@
     document.querySelectorAll('#sound button').forEach(b => b.classList.toggle('on', b.dataset.sound === set.sound));
     $('label-mode').textContent = LABEL_TEXT[LABEL_NEXT[set.labels]];   // shows what a click switches to
     $('oct-up').disabled = droneMidi() + 12 > 83;
-    $('oct-down').disabled = droneMidi() - 12 < 36;
+    $('oct-down').disabled = droneMidi() - 12 < 24;
     $('pitch-up').disabled = droneMidi() >= 83;
-    $('pitch-down').disabled = droneMidi() <= 36;
+    $('pitch-down').disabled = droneMidi() <= 24;
     $('scale').value = set.scale;
     $('vol').value = set.vol;
   }
@@ -1053,9 +1053,9 @@
     paintButtons();
   });
 
-  // drone pitch from the menus or the arrows, kept between C2 and B5
+  // drone pitch from the menus or the arrows, kept between C1 and B5
   function setPitch(tonic, octave) {
-    const m = Math.min(83, Math.max(36, 12 * (octave + 1) + tonic));
+    const m = Math.min(83, Math.max(24, 12 * (octave + 1) + tonic));
     set.tonic = m % 12;
     set.octave = Math.floor(m / 12) - 1;
     save();
