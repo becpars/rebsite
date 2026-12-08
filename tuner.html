@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vocal Tuner</title>
+  <title>Attunement</title>
   <meta name="description" content="A free tuner for singers. Sing over a drone (tanpura, cello, pipe organ or sine wave) and watch your pitch glow on a spectrogram labelled with the notes of the scale.">
   <link rel="canonical" href="https://hellorebec.ca/tuner.html">
-  <meta property="og:title" content="Vocal Tuner">
+  <meta property="og:title" content="Attunement">
   <meta property="og:description" content="Sing over a drone and watch your pitch glow on a spectrogram labelled with the notes of the scale.">
   <meta property="og:url" content="https://hellorebec.ca/tuner.html">
   <meta property="og:type" content="website">
@@ -15,8 +15,8 @@
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "Vocal Tuner",
-    "alternateName": ["Tuner for singers", "Drone tuner", "Tanpura drone", "Singing pitch tracker", "Voice pitch spectrogram"],
+    "name": "Attunement",
+    "alternateName": ["Vocal tuner", "Tuner for singers", "Drone tuner", "Tanpura drone", "Singing pitch tracker", "Voice pitch spectrogram"],
     "url": "https://hellorebec.ca/tuner.html",
     "description": "A free tuner for vocalists: play a tanpura, cello, pipe organ or sine wave drone, sing along, and see your pitch as a glowing line on a spectrogram labelled with the notes of the scale.",
     "applicationCategory": "EducationalApplication",
@@ -159,6 +159,9 @@
 
     #drone-btn, #mic-btn { min-width: 6.2rem; }
 
+    .nudge button { font-size: 0.6rem; padding: 0.3rem 0.45rem; line-height: 1.5; }
+    .nudge button:disabled { opacity: 0.35; cursor: default; background: transparent; }
+
     /* sound choice: one joined strip of buttons */
     .seg { display: inline-flex; }
     .seg button { border-radius: 0; margin-left: -1px; }
@@ -249,7 +252,7 @@
     <a href="index.html" class="back">&larr; home</a>
     <button class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
     <main>
-      <h1>Vocal Tuner</h1>
+      <h1>Attunement</h1>
     </main>
   </div>
 
@@ -264,6 +267,10 @@
         <option value="3">3</option>
         <option value="4">4</option>
       </select>
+      <div class="seg nudge" role="group" aria-label="Move the drone by a half step">
+        <button type="button" id="pitch-up" title="Up a half step" aria-label="Up a half step">▲</button>
+        <button type="button" id="pitch-down" title="Down a half step" aria-label="Down a half step">▼</button>
+      </div>
       <div class="seg" id="sound" role="group" aria-label="Drone sound">
         <button type="button" data-sound="organ">organ</button>
         <button type="button" data-sound="tanpura">tanpura</button>
@@ -977,6 +984,8 @@
     document.querySelectorAll('#sound button').forEach(b => b.classList.toggle('on', b.dataset.sound === set.sound));
     $('label-mode').textContent = LABEL_TEXT[set.labels];
     $('octave').value = set.octave;
+    $('pitch-up').disabled = droneMidi() >= 71;
+    $('pitch-down').disabled = droneMidi() <= 36;
     $('scale').value = set.scale;
     $('vol').value = set.vol;
   }
@@ -997,18 +1006,22 @@
     paintButtons();
   });
 
-  $('tonic').addEventListener('change', e => {
-    set.tonic = +e.target.value;
+  // drone pitch from the menus or the arrows, kept between C2 and B4
+  function setPitch(tonic, octave) {
+    const m = Math.min(71, Math.max(36, 12 * (octave + 1) + tonic));
+    set.tonic = m % 12;
+    set.octave = Math.floor(m / 12) - 1;
     save();
     if (droneOn) restartDrone();
+    fillTonics();
     paintBackground();
-  });
+    paintButtons();
+  }
 
-  $('octave').addEventListener('change', e => {
-    set.octave = +e.target.value;
-    save();
-    if (droneOn) restartDrone();
-  });
+  $('tonic').addEventListener('change', e => setPitch(+e.target.value, set.octave));
+  $('octave').addEventListener('change', e => setPitch(set.tonic, +e.target.value));
+  $('pitch-up').addEventListener('click', () => setPitch(set.tonic + 1, set.octave));
+  $('pitch-down').addEventListener('click', () => setPitch(set.tonic - 1, set.octave));
 
   $('scale').addEventListener('change', e => {
     set.scale = e.target.value;
