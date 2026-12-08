@@ -517,7 +517,8 @@
     .bubble[hidden] { display: none; }
     .bubble-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; }
     .bubble-head .sw { width: 0.75rem; height: 0.75rem; border-radius: 3px; background: var(--dot); flex: none; }
-    .bubble-head strong { font-size: 0.8rem; }
+    .bubble-head strong { font-size: 0.8rem; cursor: text; }
+    .bubble-head .name-input { font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.25rem; width: 9rem; min-width: 0; }
     .bubble-head .part { color: var(--muted); }
     .bubble-head .part-wrap { position: relative; display: inline-flex; align-items: center; }
     .bubble-head .part-select { -webkit-appearance: none; appearance: none; font: inherit; font-size: 0.72rem; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 0 1.15rem 0 0.2rem; cursor: pointer; max-width: 7rem; }
@@ -652,7 +653,35 @@
       color: var(--muted);
     }
 
-    .export-wrap { position: relative; }
+    .export-wrap, .add-wrap { position: relative; }
+    /* "add singer": a little form that pops up above its button */
+    .add-form {
+      position: absolute;
+      bottom: calc(100% + 0.35rem);
+      left: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 0.35rem 0.6rem;
+      width: max-content;
+      max-width: min(20rem, calc(100vw - 2rem));
+      padding: 0.6rem;
+      font-size: 0.75rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+    }
+    .add-form[hidden] { display: none; }
+    .add-form label { display: contents; color: var(--muted); }
+    .add-form label span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9rem; }
+    .add-form input, .add-form select { font: inherit; padding: 0.2rem 0.4rem; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+    .add-form input::placeholder { color: var(--muted); opacity: 0.8; }
+    .add-form .add-name { grid-column: 1 / -1; }
+    .add-form .add-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; justify-content: flex-end; }
+    .add-form .add-msg { color: var(--muted); margin-right: auto; }
+    .page #add-btn[aria-expanded="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
     .export-menu {
       position: absolute;
       bottom: calc(100% + 0.35rem);
@@ -716,12 +745,13 @@
         <li>Drag a singer onto someone to swap them, or onto the edge of a square to slide them in. <b>undo</b> or Ctrl/Cmd+Z goes back.</li>
         <li>While dragging a singer, drop them behind the choir on the left (offstage) or beside the conductor (soloist). Drag the offstage or a soloist's box to move it; click <b>offstage</b> to hide or show who's in it.</li>
         <li>Drag the conductor to move them; they click onto the center line when they get close.</li>
-        <li>Click a singer for their preferences (row, next to, not next to, section edge), a chair, or to remove them.</li>
+        <li>Click a singer for their preferences (row, next to, not next to, section edge), a chair, or to remove them. Double-click their name there to rename them.</li>
         <li><b>add stage objects</b> opens a menu you can drag around. Click an object to add it, or drag it onto the chart; to remove it, click its × or select it and press Delete (or drag it off the chart). Drag the corner of an obstruction or the podium to resize, the piano's corner to resize it and its ↻ to turn it, and double-click a person to name them. <b>misc.</b> adds any emoji, word or picture of your own; drag its corner to resize it.</li>
         <li>Drop a <b>chair</b> on a singer who needs one, or anywhere on the stage.</li>
         <li><b>fix singers in place</b> keeps everyone where they are, so switching <b>Seat by</b> just recolors them for that piece's divisi.</li>
         <li>Ctrl/Cmd+F jumps to <b>Find a singer</b>.</li>
         <li><b>shuffle</b> mixes singers up within their sections, still keeping their preferences.</li>
+        <li><b>add singer</b> adds someone new with their parts; they join the end of their section (or wait offstage when singers are fixed in place).</li>
         <li><b>export as…</b> saves a picture of the chart (png, pdf, svg) or one for every piece in <b>Seat by</b>, the rows of singers as a spreadsheet (excel, csv), or your roster with everyone's preferences, chairs and seats: import it again later and the chart comes back exactly as it was. A png saved from here works the same way: import it and the chart comes back. Your chart is also kept in this browser, so a refresh won't lose it.</li>
       </ul>
     </div>
@@ -818,6 +848,14 @@
       <div class="actions">
         <button id="undo" type="button" disabled>undo</button>
         <button id="shuffle" type="button" title="Shuffle singers within their sections (preferences still count)">shuffle</button>
+        <div class="add-wrap">
+          <button id="add-btn" type="button" aria-expanded="false" aria-controls="add-form">add singer</button>
+          <form class="add-form" id="add-form" hidden autocomplete="off">
+            <input class="add-name" id="add-name" type="text" maxlength="60" placeholder="name" aria-label="New singer's name">
+            <div id="add-parts" style="display: contents"></div>
+            <div class="add-foot"><span class="add-msg" id="add-msg" role="status" aria-live="polite"></span><button type="submit">add</button></div>
+          </form>
+        </div>
         <button id="clear-prefs" type="button" disabled>clear all preferences</button>
         <button id="print" type="button">print</button>
         <div class="export-wrap">
@@ -896,7 +934,7 @@
   }
 
   // ---------- data ----------
-  let headers = [], records = [], nameOf = () => '';
+  let headers = [], records = [], nameOf = () => '', nameCols = [0];
   const notes = new Map();   // name → what's in the spreadsheet's Notes column (or typed in the bubble)
   let noteCols = [];         // the spreadsheet's Notes column(s)
   const notesEdited = new Set();   // names whose note was changed on the page (for the export)
@@ -1131,6 +1169,7 @@
     if (nameIdx >= 0) { nameOf = r => (r[nameIdx] || '').trim(); used = [nameIdx]; }
     else if (first >= 0 && last >= 0) { nameOf = r => `${(r[first] || '').trim()} ${(r[last] || '').trim()}`.trim(); used = [first, last]; }
     else { nameOf = r => (r[0] || '').trim(); used = [0]; }
+    nameCols = used;
 
     // Preference columns (row, next to, not next to, section edge, chair)
     prefCols = {};
@@ -1434,7 +1473,6 @@
     if (pb) { setSlot(a, pb); setSlot(b, pa); } else { setSlot(b, pa); setSlot(a, pb); }
     draw();
   }
-  const swapSeats = (i, j) => { if (i !== j && i >= 0 && j >= 0) swapSlots({ kind: 'seat', i }, { kind: 'seat', i: j }); };
 
   // Is a seat position under an obstruction?
   function seatBlocked(st) {
@@ -1510,6 +1548,45 @@
     areas.offstage.push(p);
     draw();
   }
+  // Rename a singer everywhere: the spreadsheet, the chart, preferences (theirs and others'), chairs, notes and undo.
+  // Returns '' when done, or why it couldn't be.
+  function renameSinger(old, typed) {
+    const name = String(typed || '').trim().replace(/\s+/g, ' ');
+    if (!name || name === old) return '';
+    const clash = records.map(nameOf).find(n => n !== old && n.toLowerCase() === name.toLowerCase());
+    if (clash) return `${clash} is already on the roster.`;
+    const setName = r => {
+      if (nameCols.length === 2) {
+        const words = name.split(' ');
+        r[nameCols[1]] = words.length > 1 ? words.pop() : '';
+        r[nameCols[0]] = words.join(' ');
+      } else r[nameCols[0]] = name;
+    };
+    const fixPeople = (list, map) => {
+      list.forEach(p => { if (p && p.name === old) p.name = name; });
+      if (map?.has(old)) { const p = map.get(old); map.delete(old); p.name = name; map.set(name, p); }
+    };
+    const fixRecords = recs => recs.forEach(r => { if (nameOf(r) === old) setName(r); });
+    // the live chart, and every undo step, so undoing later doesn't bring the old name back
+    [{ records, placed, areas, removed, chairs }, ...undoStack].forEach(st => {
+      if (st.chairs?.has(old)) { st.chairs.delete(old); st.chairs.add(name); }
+      fixRecords(st.records);
+      fixPeople(st.placed);
+      Object.values(st.areas).forEach(l => fixPeople(l));
+      fixPeople([], st.removed);
+    });
+    const swap = list => list.map(n => n === old ? name : n);
+    if (prefs.has(old)) { prefs.set(name, prefs.get(old)); prefs.delete(old); }
+    prefs.forEach(pr => { pr.near = swap(pr.near); pr.avoid = swap(pr.avoid); });
+    if (draft) { draft.near = swap(draft.near || []); draft.avoid = swap(draft.avoid || []); }
+    if (notes.has(old)) { notes.set(name, notes.get(old)); notes.delete(old); }
+    if (notesEdited.has(old)) { notesEdited.delete(old); notesEdited.add(name); }
+    if (noteEditing === old) noteEditing = name;
+    if (selected === old) selected = name;
+    draw();
+    return '';
+  }
+
   function setPart(name, label) {
     const col = +$('column').value, r = records.find(rec => nameOf(rec) === name);
     if (!r || !label || (r[col] || '').trim() === label) return;
@@ -1865,7 +1942,29 @@
     partPick.onchange = () => setPart(p.name, partPick.value);
     // a pencil instead of the usual dropdown arrow (it sits over the dropdown, so clicking it opens it too)
     const partWrap = h('span', { className: 'part-wrap' }, partPick, h('span', { className: 'part-pencil', textContent: '✎', 'aria-hidden': 'true' }));
-    const head = h('div', { className: 'bubble-head' }, sw, h('strong', { textContent: p.name }), partWrap, x);
+    // double-click the name to rename them (Enter or clicking away saves, Escape cancels)
+    const nameEl = h('strong', { textContent: p.name, title: 'Double-click to rename' });
+    nameEl.ondblclick = () => {
+      const box = h('input', { type: 'text', className: 'name-input', value: p.name, maxLength: 60, 'aria-label': `Rename ${p.name}` });
+      let done = false;
+      const finish = keep => {
+        if (done) return;
+        done = true;
+        const err = keep ? renameSinger(p.name, box.value) : '';
+        if (err) { done = false; box.setCustomValidity(err); box.reportValidity(); return; }
+        renderPanel();
+      };
+      box.onkeydown = e => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+        else box.setCustomValidity('');
+      };
+      box.onblur = () => { if (done) return; done = true; renameSinger(p.name, box.value); renderPanel(); };   // a clash just keeps the old name
+      nameEl.replaceWith(box);
+      box.focus();
+      box.select();
+    };
+    const head = h('div', { className: 'bubble-head' }, sw, nameEl, partWrap, x);
     let note;
     if (noteEditing === p.name) {
       // typing: Enter or ✓ saves, Shift+Enter starts a new line, Escape cancels
@@ -1926,11 +2025,6 @@
     const edgeLine = h('div', { className: 'pref-row' }, h('label', {}, edge, 'keep off the edge of a section'),
       $('grouping').value === 'mixed' ? '' : mark(st.edge, saved.noEdge && d.noEdge));
 
-    // swap (happens straight away; undo with "undo")
-    const swap = typeahead(seated().map(q => q.name).filter(n => n !== p.name),
-      n => swapSeats(i, placed.findIndex(q => q && q.name === n)), 'Swap seats with', 'swap');
-    const swapLine = h('div', { className: 'pref-row' }, h('span', { className: 'lab', textContent: 'Swap with' }), swap);
-
     // apply / reset
     const reset = role(h('button', { type: 'button', textContent: 'reset', title: `Clear all of ${p.name}'s preferences`, disabled: !hasPref(saved) && !hasPref(d) }), 'reset');
     reset.onclick = resetPrefs;
@@ -1958,7 +2052,7 @@
     };
 
     panel.replaceChildren(head, note, rowLine, people('near', 'Next to', st.near), fromOthers('near', 'to sing next to'),
-      people('avoid', 'Not next to', st.avoid), fromOthers('avoid', 'not to sing next to'), edgeLine, swapLine, foot, extra);
+      people('avoid', 'Not next to', st.avoid), fromOthers('avoid', 'not to sing next to'), edgeLine, foot, extra);
     panel.hidden = false;
     placeBubble(i);
     const again = focusRole && panel.querySelector(`[data-role="${focusRole}"]`);
@@ -2313,7 +2407,7 @@
     if (podium) svg.append(drawPodium(cX, cY));
     svg.append(conductorDrag(conductorIcon(cX, cY, !!podium), cX, cY));
     // the centre line: down the middle of the choir and on through the conductor
-    if (showCenter) svg.append(centerLine());
+    if (showCenter || guideOn) svg.append(centerLine());
 
     // legend: one lane per band, back at the top, plus drop zones behind and in front
     const counts = {};
@@ -2559,9 +2653,10 @@
       const move = ev => {
         const pt = toChart(ev), dx = pt.x - startPt.x, dy = pt.y - startPt.y;
         if (!moved && !far(e, ev)) return;
+        if (!moved && !resizing) guide(true);
         moved = true;
         if (resizing) { o.w = Math.max(MIN_SIZE, start.w + dx); o.h = Math.max(MIN_SIZE, start.h + dy); }
-        else { o.x = start.x + dx; o.y = start.y + dy; }
+        else { o.x = snapX(start.x + dx + o.w / 2) - o.w / 2; o.y = start.y + dy; }
         placeObstacle(g, o);
       };
       const up = () => {
@@ -2569,6 +2664,7 @@
         g.removeEventListener('pointerup', up);
         g.removeEventListener('pointercancel', up);
         g.classList.remove('dragging');
+        guide(false);
         if (moved) { arrange(); refocus(o); }
       };
       g.addEventListener('pointermove', move);
@@ -3048,12 +3144,31 @@
   $('add-obstacle').addEventListener('click', addObstacle);
 
   // ---------- the conductor: drag them anywhere; they snap to the centre line ----------
-  const centreX = () => { const xs0 = seats.map(st => st.x); return (Math.min(...xs0) + Math.max(...xs0)) / 2; };
+  // The middle of the stage. The risers are always laid out evenly either side of x = 0 (an obstruction only
+  // takes seats away), so the line stays put even when an obstruction makes the choir lopsided.
+  const centreX = () => 0;
   function centerLine() {
     const cx = centreX();
-    return el('line', { class: 'center-line', x1: cx, y1: view.minY + 6, x2: cx, y2: view.maxY - 6 });
+    return el('line', { class: 'center-line' + (guideSnapped ? ' snapped' : ''), x1: cx, y1: view.minY + 6, x2: cx, y2: view.maxY - 6 });
   }
-  const SNAP = 16;   // how close (chart units) the conductor has to come to the centre line to click onto it
+  const SNAP = 16;   // how close (chart units) the conductor or a stage object has to come to the centre line to click onto it
+  // Stage objects click onto the centre line too: it shows while one is dragged, and darkens when it's on the line
+  let guideOn = false, guideSnapped = false;
+  function guide(on) {
+    guideOn = on;
+    const line = $('chart').querySelector('.center-line');
+    if (on) { if (!line) $('chart').append(centerLine()); return; }
+    guideSnapped = false;
+    line?.classList.remove('snapped');
+    if (!showCenter) line?.remove();
+  }
+  // an object's middle, pulled onto the centre line when it's close
+  function snapX(x) {
+    const cx = centreX();
+    guideSnapped = Math.abs(x - cx) < SNAP;
+    $('chart').querySelector('.center-line')?.classList.toggle('snapped', guideSnapped);
+    return guideSnapped ? cx : x;
+  }
   function conductorDrag(g, x0, y0) {
     // keep them on the chart, and snap onto the centre line when close
     const place = (x, y, magnet = true) => {
@@ -3145,16 +3260,17 @@
       let snap = null;
       const move = ev => {
         const pt = toChart(ev), dx = pt.x - start.x, dy = pt.y - start.y;
-        if (!snap) { if (!far(e, ev)) return; snap = snapshot(); }
+        if (!snap) { if (!far(e, ev)) return; snap = snapshot(); if (!resizing) guideOn = true; }
         // resizing grows it evenly from the centre, so it stays under the conductor
-        podium = fit(resizing ? { ...from, w: from.w + 2 * dx, h: from.h + 2 * dy } : { ...from, dx: from.dx + dx, dy: from.dy + dy });
+        podium = fit(resizing ? { ...from, w: from.w + 2 * dx, h: from.h + 2 * dy }
+          : { ...from, dx: snapX(px + from.dx + dx) - px, dy: from.dy + dy });
         draw();
       };
       const up = () => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', up);
-        if (snap) { undoStack.push(snap); $('undo').disabled = false; }
+        if (snap) { undoStack.push(snap); $('undo').disabled = false; guide(false); draw(); }
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
@@ -3298,8 +3414,9 @@
       const move = ev => {
         const pt = toChart(ev);
         if (!moved && !far(e, ev)) return;
-        if (!moved) { moved = true; snap = snapshot(); g.classList.add('dragging'); }
-        const [x, y] = clampProp(from.x + pt.x - start.x, from.y + anchorY + pt.y - start.y, S);
+        if (!moved) { moved = true; snap = snapshot(); g.classList.add('dragging'); guide(true); }
+        let [x, y] = clampProp(from.x + pt.x - start.x, from.y + anchorY + pt.y - start.y, S);
+        x = snapX(x);
         o.x = x; o.y = y - anchorY;
         g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
         if (o.kind === 'chair') {
@@ -3314,6 +3431,7 @@
         window.removeEventListener('pointerup', up);
         window.removeEventListener('pointercancel', up);
         if (!moved) return;
+        guide(false);
         undoStack.push(snap); $('undo').disabled = false;
         // let go outside the chart: take it off the stage
         const r = $('chart').getBoundingClientRect();
@@ -3511,7 +3629,8 @@
       const r = $('chart').getBoundingClientRect();
       if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return;
       const pt = toChart(ev);
-      const [x, y] = clampProp(pt.x, pt.y, sizeOf(kind));
+      let [x, y] = clampProp(pt.x, pt.y, sizeOf(kind));
+      if (Math.abs(x - centreX()) < SNAP) x = centreX();   // dropped near the centre line: onto it
       remember();
       props.push({ kind, x, y: y - anchorY, label: '', rot: kind === 'piano' ? 90 : 0 });
       draw();
@@ -3586,6 +3705,89 @@
       setTimeout(() => { btn.disabled = false; }, 3000);   // a moment before the next one
     }
   });
+
+  // ---------- add singer: a new row in the spreadsheet, seated with their section ----------
+  // The parts already used in a column (S1, Alto 2…), spelled the way the file mostly does, in section order
+  function partsIn(col) {
+    const order = ['S', 'A', 'T', 'B', 'O'], byKey = new Map();
+    records.forEach(r => {
+      const raw = (r[col] || '').trim(), part = raw && nameOf(r) ? readPart(raw) : null;
+      if (!part) return;
+      const key = part.sec === 'O' ? 'O:' + raw.toLowerCase() : part.sec + part.div;
+      if (!byKey.has(key)) byKey.set(key, { sec: part.sec, div: part.div, spellings: {} });
+      const g = byKey.get(key);
+      g.spellings[raw] = (g.spellings[raw] || 0) + 1;
+    });
+    return [...byKey.values()]
+      .sort((a, b) => order.indexOf(a.sec) - order.indexOf(b.sec) || a.div - b.div)
+      .map(g => Object.entries(g.spellings).sort((a, b) => b[1] - a[1])[0][0]);
+  }
+  const addForm = $('add-form');
+  function setAdd(open) {
+    addForm.hidden = !open;
+    $('add-btn').setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    // one dropdown per piece: the current piece first (it needs a part), the others can be left blank
+    const sel = $('column'), here = sel.value;
+    const cols = [...sel.options].sort((a, b) => (b.value === here) - (a.value === here));
+    $('add-parts').replaceChildren(...cols.map(o => {
+      const pick = document.createElement('select');
+      pick.dataset.col = o.value;
+      if (o.value !== here) pick.append(new Option('—', ''));
+      partsIn(+o.value).forEach(label => pick.append(new Option(label, label)));
+      const lab = document.createElement('label'), span = document.createElement('span');
+      span.textContent = o.textContent; span.title = o.textContent;
+      lab.append(span, pick);
+      return lab;
+    }));
+    $('add-msg').textContent = '';
+    $('add-name').focus();
+  }
+  $('add-btn').addEventListener('click', () => { if (seats.length || records.length) setAdd(addForm.hidden); });
+  document.addEventListener('pointerdown', e => { if (!addForm.hidden && !e.target.closest('.add-wrap')) setAdd(false); });
+  addForm.addEventListener('keydown', e => { if (e.key === 'Escape') { setAdd(false); $('add-btn').focus(); } });
+  addForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('add-name').value.trim().replace(/\s+/g, ' ');
+    const say = t => { $('add-msg').textContent = t; };
+    if (!name) { say('type a name'); $('add-name').focus(); return; }
+    const clash = records.map(nameOf).find(n => n.toLowerCase() === name.toLowerCase());
+    if (clash) { say(`${clash} is already on the roster`); return; }
+    const picks = [...$('add-parts').querySelectorAll('select')];
+    const col = +$('column').value, label = picks.find(p => +p.dataset.col === col)?.value;
+    if (!label) { say('pick a part'); return; }
+    addSinger(name, picks.map(p => [+p.dataset.col, p.value]));
+    $('add-name').value = '';
+    say(`added ${name} :)`);
+    $('add-name').focus();
+  });
+  function addSinger(name, parts) {
+    const snap = snapshot(), n = undoStack.length;
+    const r = headers.map(() => '');
+    if (nameCols.length === 2) {   // First + Last columns
+      const words = name.split(' ');
+      r[nameCols[1]] = words.length > 1 ? words.pop() : '';
+      r[nameCols[0]] = words.join(' ');
+    } else r[nameCols[0]] = name;
+    parts.forEach(([c, label]) => { r[c] = label; });
+    records.push(r);
+    const label = r[+$('column').value], person = { name, ...readPart(label), raw: label };
+    areas.offstage.push(person);
+    buildGroups(everyone().filter(p => !p.rest));
+    // not fixed in place: slide them into the row that has most of their section, at the end of that section
+    if (!locked) {
+      const rows = new Map();
+      seats.forEach((st, i) => { if (placed[i]?.group === person.group) rows.set(st.row, (rows.get(st.row) || 0) + 1); });
+      if (rows.size) {
+        const row = [...rows].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+        const people = rowPeople(row), k = Math.max(...people.map((p, i) => p.group === person.group ? i : -1)) + 1;
+        insertSlot({ kind: 'area', area: 'offstage', idx: areas.offstage.indexOf(person) }, row, k);
+      }
+    }
+    // one undo takes the new singer away again
+    undoStack.length = n; undoStack.push(snap); $('undo').disabled = false;
+    draw();
+  }
 
   // ---------- shuffle: singers swap places at random, but only within their own section ----------
   $('shuffle').addEventListener('click', () => {
