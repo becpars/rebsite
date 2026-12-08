@@ -293,7 +293,6 @@
       <label class="slider" for="songs">songs</label>
       <select id="songs" aria-label="Load a song">
         <option value="">pick one…</option>
-        <option value="amazing-grace">Amazing Grace</option>
       </select>
       <label class="slider" for="key">key</label>
       <select id="key" aria-label="Key"></select>
@@ -337,18 +336,98 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
 
   /* ---------- songs: each chord with the words it falls on ---------- */
+  /* ---------- songs ----------
+     One line per chord, in the order you click through them: the chord, then (optionally)
+     the words it lands on, shown under the big chord name. Lines starting with // are notes
+     and are skipped. A song shows up in the menu once it has at least one chord line.
+     The key menu marks the song's first chord as its original key. */
   const SONGS = {
     'amazing-grace': {
       title: 'Amazing Grace',
-      key: 7,   // G
-      chords: [
-        ['G', 'A-maz-ing'], ['G7', 'grace, how'], ['C', 'sweet the'], ['G', 'sound that saved a'],
-        ['Em', 'wretch like'], ['D', 'me!'], ['G', 'I once was'], ['G7', 'lost, but'],
-        ['C', 'now am'], ['G', 'found, was blind, but'], ['D', 'now I'], ['G', 'see.'],
-      ],
+      chords: `
+        G    A-maz-ing
+        G7   grace, how
+        C    sweet the
+        G    sound that saved a
+        Em   wretch like
+        D    me!
+        G    I once was
+        G7   lost, but
+        C    now am
+        G    found, was blind, but
+        D    now I
+        G    see.
+      `,
+    },
+    'my-lord-what-a-morning': {
+      title: 'My Lord, What a Morning',
+      chords: `
+      `,
+    },
+    'bright-morning-star': {
+      title: 'Bright Morning Star',
+      chords: `
+      `,
+    },
+    'lay-me-low': {
+      title: 'Lay Me Low',
+      chords: `
+      `,
+    },
+    'quiet-center': {
+      title: 'Come and Find the Quiet Center',
+      chords: `
+        // the words are under copyright, so use section names (verse, refrain) rather than lyrics
+      `,
+    },
+    'hallelujah': {
+      title: 'Hallelujah (Leonard Cohen)',
+      chords: `
+        // the words are under copyright, so the cues are just section names
+        C    verse
+        Am
+        C
+        Am
+        F
+        G
+        C
+        G
+        C
+        F
+        G
+        Am
+        F
+        G
+        E7
+        Am
+        F    chorus
+        Am
+        F
+        C
+        G
+        C
+      `,
+    },
+    'mingulay': {
+      title: 'Mingulay Boat Song',
+      chords: `
+        // the words may still be under copyright, so use section names (verse, chorus) rather than lyrics
+      `,
+    },
+    'parting-glass': {
+      title: 'The Parting Glass',
+      chords: `
+      `,
     },
   };
-  const songText = id => SONGS[id].chords.map(c => c[0]).join(' ');
+
+  // [chord, words] for each line of a song
+  const songLines = id => SONGS[id].chords.split('\n')
+    .map(l => l.trim())
+    .filter(l => l && !l.startsWith('//'))
+    .map(l => { const [chord, ...words] = l.split(/\s+/); return [chord, words.join(' ')]; });
+  const songText = id => songLines(id).map(l => l[0]).join(' ');
+  const songKey = id => (parseChord(songLines(id)[0][0]) || {}).root;
   let cues = [];
 
   /* ---------- keys: the first chord says what key we're in ---------- */
@@ -380,7 +459,7 @@
     const first = chords[0], minor = isMinor(first);
     box.innerHTML = Array.from({ length: 12 }, (_, pc) => {
       const name = (minor ? MINOR_KEYS : MAJOR_KEYS)[pc] + (minor ? 'm' : '');
-      const tag = set.song && pc === SONGS[set.song].key ? ' (original)' : '';
+      const tag = set.song && pc === songKey(set.song) ? ' (original)' : '';
       return `<option value="${pc}">${name}${tag}</option>`;
     }).join('');
     box.value = first.root;
@@ -455,8 +534,8 @@
       marks.push(c ? { chord: c, index: chords.length } : { bad: t });
       if (c) chords.push(c);
     });
-    if (set.song && (!SONGS[set.song] || chords.length !== SONGS[set.song].chords.length)) set.song = '';
-    cues = set.song ? SONGS[set.song].chords.map(c => c[1]) : [];
+    if (set.song && (!SONGS[set.song] || chords.length !== songLines(set.song).length)) set.song = '';
+    cues = set.song ? songLines(set.song).map(l => l[1]) : [];
     $('songs').value = set.song;
     paintKeys();
     voiceAll();
@@ -718,6 +797,11 @@
     clearTimeout(typing);
     typing = setTimeout(readChords, 250);
   });
+
+  // only songs with chords show up in the menu
+  $('songs').insertAdjacentHTML('beforeend', Object.entries(SONGS)
+    .filter(([id]) => songLines(id).length > 0)
+    .map(([id, song]) => `<option value="${id}">${song.title}</option>`).join(''));
 
   $('songs').addEventListener('change', e => {
     const id = e.target.value;
