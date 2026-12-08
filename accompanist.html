@@ -795,7 +795,7 @@
       $('cue').textContent = cues[pos] || '';
       const wrap = pos === chords.length - 1;
       const after = (pos + 1) % chords.length;
-      $('next').textContent = wrap && !set.repeat ? 'the end ✨'
+      $('next').textContent = wrap && !set.repeat ? ''
         : 'next: ' + chords[after].name + (cues[after] ? ' · ' + cues[after] : '') + (wrap ? '  ↻' : '');
       $('count').textContent = (pos + 1) + ' / ' + chords.length;
       if (fresh) {
