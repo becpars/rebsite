@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vocal Tuner</title>
+  <meta name="description" content="A free tuner for singers. Sing over a drone (tanpura, cello, pipe organ or sine wave) and watch your pitch glow on a spectrogram labelled with the notes of the scale.">
+  <link rel="canonical" href="https://hellorebec.ca/tuner.html">
+  <meta property="og:title" content="Vocal Tuner">
+  <meta property="og:description" content="Sing over a drone and watch your pitch glow on a spectrogram labelled with the notes of the scale.">
+  <meta property="og:url" content="https://hellorebec.ca/tuner.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Vocal Tuner",
+    "alternateName": ["Tuner for singers", "Drone tuner", "Tanpura drone", "Singing pitch tracker", "Voice pitch spectrogram"],
+    "url": "https://hellorebec.ca/tuner.html",
+    "description": "A free tuner for vocalists: play a tanpura, cello, pipe organ or sine wave drone, sing along, and see your pitch as a glowing line on a spectrogram labelled with the notes of the scale.",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "Any (runs in the browser)",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": [
+      "Drone in any key: tanpura, cello, pipe organ or sine wave",
+      "Live pitch tracking from the microphone",
+      "Spectrogram labelled with the notes of the scale, in note names, solfège or numbers",
+      "Octaves and fifths of the drone highlighted"
+    ],
+    "author": { "@type": "Person", "name": "Rebecca Bonner", "url": "https://hellorebec.ca" }
+  }
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply a saved light/dark choice before the page paints (shared with the blog)
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --line: rgba(26, 39, 68, 0.25);
+      --tint: rgba(26, 39, 68, 0.07);
+      --field: rgba(255, 255, 255, 0.55);
+      --panel: #1a2744;          /* the night sky the voice glows on */
+      --panel-edge: rgba(26, 39, 68, 0.35);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --text: #b2ab9f;
+      --muted: #7f889c;
+      --bg: #252c3c;
+      --accent: #cfc8bb;
+      --line: rgba(178, 171, 159, 0.25);
+      --tint: rgba(178, 171, 159, 0.08);
+      --field: rgba(0, 0, 0, 0.15);
+      --panel: #141925;
+      --panel-edge: rgba(0, 0, 0, 0.4);
+    }
+
+    body {
+      background: var(--bg);
+      font-family: "IBM Plex Mono", "Courier New", monospace;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .theme-toggle,
+    .theme-toggle:hover,
+    .theme-toggle:focus,
+    .theme-toggle:active {
+      position: absolute;
+      top: 1.6rem;
+      right: 1.5rem;
+      margin: 0;
+      padding: 0.25rem 0.5rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover { color: var(--accent); }
+
+    .wrap {
+      position: relative;
+      left: auto;
+      top: auto;
+      transform: none;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 0;
+      text-align: left;
+    }
+
+    .wrap h1 {
+      font-size: 1.2rem;
+      margin: 0.25rem 0 0;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+      font-size: 0.85rem;
+    }
+
+    .intro {
+      margin: 0.25rem 0 0.9rem;
+      font-size: 0.75rem;
+    }
+
+    /* ---------- controls ---------- */
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .row button,
+    .row select {
+      font-family: inherit;
+      font-size: 0.75rem;
+      margin: 0;
+      padding: 0.3rem 0.6rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .row select { background: var(--field); padding-right: 0.3rem; }
+
+    .row button:hover,
+    .row select:hover {
+      background: var(--tint);
+      border-color: var(--text);
+      color: var(--text);
+    }
+
+    .row button.on,
+    .row button[aria-pressed="true"] {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--bg);
+    }
+
+    #drone-btn, #mic-btn { min-width: 6.2rem; }
+
+    /* sound choice: one joined strip of buttons */
+    .seg { display: inline-flex; }
+    .seg button { border-radius: 0; margin-left: -1px; }
+    .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+    .seg button:last-child { border-radius: 0 6px 6px 0; }
+
+    .vol {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    #vol { width: 5.5rem; accent-color: var(--text); }
+
+    #label-mode { min-width: 4.6rem; }
+
+    .readout {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.45rem;
+      min-width: 7.5rem;
+      justify-content: flex-end;
+      transition: opacity 0.3s ease;
+    }
+
+    .readout.quiet { opacity: 0.35; }
+
+    #note {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    #cents {
+      font-size: 0.75rem;
+      color: var(--muted);
+      min-width: 3.2rem;
+    }
+
+    #cents.close { color: var(--accent); }
+
+    /* ---------- the glowing chart ---------- */
+    .chart {
+      position: relative;
+      margin-top: 0.3rem;
+    }
+
+    #spec {
+      display: block;
+      width: 100%;
+      height: min(68vh, 560px);
+      min-height: 340px;
+      background: var(--panel);
+      border: 1px solid var(--panel-edge);
+      border-radius: 10px;
+      box-shadow: 0 2px 14px rgba(26, 39, 68, 0.12);
+    }
+
+    .hint {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+      max-width: 80%;
+      text-align: center;
+      font-size: 0.75rem;
+      color: rgba(245, 237, 224, 0.55);
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+
+    .hint.gone { opacity: 0; }
+
+    @media (max-width: 560px) {
+      .page { padding: 0 1rem 4rem; }
+      .wrap { padding: 2rem 1rem 0; }
+      .readout { margin-left: 0; width: 100%; justify-content: flex-start; }
+      #spec { height: 62vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html" class="back">&larr; home</a>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+    <main>
+      <h1>Vocal Tuner</h1>
+    </main>
+  </div>
+
+  <div class="page">
+    <p class="small intro">Sing along with a drone and watch where your voice lands. Headphones help.</p>
+
+    <div class="row">
+      <button id="drone-btn" type="button" aria-pressed="false">▶ drone</button>
+      <select id="tonic" aria-label="Drone note"></select>
+      <select id="octave" aria-label="Drone octave">
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+      <div class="seg" id="sound" role="group" aria-label="Drone sound">
+        <button type="button" data-sound="tanpura">tanpura</button>
+        <button type="button" data-sound="cello">cello</button>
+        <button type="button" data-sound="sine">sine</button>
+        <button type="button" data-sound="organ">organ</button>
+      </div>
+      <label class="vol" title="Drone volume">vol <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+    </div>
+
+    <div class="row">
+      <button id="mic-btn" type="button" aria-pressed="false">🎤 sing</button>
+      <select id="scale" aria-label="Scale">
+        <option value="major">major</option>
+        <option value="minor">minor</option>
+        <option value="chromatic">chromatic</option>
+      </select>
+      <button id="label-mode" type="button" title="Switch between note names, solfège and numbers">C D E</button>
+      <div class="readout quiet" aria-live="off">
+        <span id="note">–</span><span id="cents"></span>
+      </div>
+    </div>
+
+    <div class="chart">
+      <canvas id="spec" aria-label="Pitch chart: your voice shows as a glowing line against the notes of the scale"></canvas>
+      <p class="hint" id="hint">press <strong>sing</strong> and hum a note ✨</p>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  /* ---------- settings (remembered between visits) ---------- */
+  const KEY = 'vocal-tuner';
+  const set = Object.assign(
+    { tonic: 0, octave: 3, sound: 'tanpura', scale: 'major', labels: 'names', vol: 0.7 },
+    (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })()
+  );
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
+
+  /* ---------- music helpers ---------- */
+  const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  const NATURAL = [0, 2, 4, 5, 7, 9, 11];
+  const MAJOR_KEYS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const MINOR_KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+  const STEPS = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  const SOLFEGE = {
+    major: ['do', 'di', 're', 'me', 'mi', 'fa', 'fi', 'sol', 'le', 'la', 'te', 'ti'],
+    minor: ['la', 'li', 'ti', 'do', 'di', 're', 'ri', 'mi', 'fa', 'fi', 'sol', 'si'],
+  };
+  const NUMBERS = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'];
+  const SHARPS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+  const mode = () => set.scale === 'minor' ? 'minor' : 'major';
+  const keyName = () => (mode() === 'minor' ? MINOR_KEYS : MAJOR_KEYS)[set.tonic];
+  const scaleRel = () => set.scale === 'chromatic'
+    ? new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) : new Set(STEPS[mode()]);
+
+  // Note names for every pitch class, spelled for the current key
+  function spelling() {
+    const tonic = keyName();
+    const steps = STEPS[mode()];
+    const flatKey = tonic.includes('♭') || (mode() === 'major' && tonic === 'F') ||
+      (mode() === 'minor' && ['C', 'D', 'F', 'G'].includes(tonic));
+    const names = (flatKey ? FLATS : SHARPS).slice();
+    const li = LETTERS.indexOf(tonic[0]);
+    steps.forEach((step, i) => {
+      const letter = (li + i) % 7;
+      const pc = (set.tonic + step) % 12;
+      const diff = ((pc - NATURAL[letter] + 18) % 12) - 6;
+      names[pc] = LETTERS[letter] + ({ 1: '♯', '-1': '♭', 2: '𝄪', '-2': '𝄫' }[diff] || '');
+    });
+    return names;
+  }
+
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const droneMidi = () => 12 * (set.octave + 1) + set.tonic;
+
+  // What to call a note (midi number) in the chosen label style
+  function noteLabel(m, withOctave) {
+    const rel = ((m - set.tonic) % 12 + 12) % 12;
+    if (set.labels === 'solfege') return SOLFEGE[mode()][rel];
+    if (set.labels === 'numbers') return NUMBERS[rel];
+    const name = spelling()[((m % 12) + 12) % 12];
+    return withOctave ? name + (Math.floor(m / 12) - 1) : name;
+  }
+
+  /* ---------- audio ---------- */
+  let ac = null, bus, droneTap, wet, voice = null, droneOn = false;
+
+  function audio() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const limiter = ac.createDynamicsCompressor();
+      limiter.threshold.value = -10;
+      limiter.ratio.value = 8;
+      limiter.connect(ac.destination);
+      bus = ac.createGain();
+      bus.gain.value = set.vol * set.vol;
+      bus.connect(limiter);
+      droneTap = ac.createAnalyser();
+      droneTap.fftSize = 1024;
+      bus.connect(droneTap);
+      // a soft room around the drone
+      wet = ac.createConvolver();
+      wet.buffer = roomImpulse(2.4);
+      wet.connect(bus);
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  function roomImpulse(seconds) {
+    const len = Math.floor(ac.sampleRate * seconds);
+    const buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+    }
+    return buf;
+  }
+
+  let noiseBuf = null;
+  function noise() {
+    if (!noiseBuf) {
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    return src;
+  }
+
+  function wave(amps) {
+    const imag = new Float32Array(amps.length + 1);
+    amps.forEach((a, i) => { imag[i + 1] = a; });
+    return ac.createPeriodicWave(new Float32Array(amps.length + 1), imag);
+  }
+
+  // A tiny deterministic random source, so each string sounds the same every time
+  function seeded(seed) {
+    return () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // One tanpura string pluck, rendered once and reused. The "jawari" bridge makes a
+  // bright band of overtones that sweeps down through the harmonics as the note rings.
+  const plucks = new Map();
+  function pluck(f, seed) {
+    const key = f.toFixed(3) + ':' + seed;
+    if (!plucks.has(key)) {
+      const sr = ac.sampleRate, dur = 8.5;
+      const oc = new OfflineAudioContext(1, Math.ceil(sr * dur), sr);
+      const rnd = seeded(seed);
+      const N = Math.max(8, Math.min(64, Math.floor(6500 / f)));
+      const pts = 300;
+      const wobble = rnd() * Math.PI * 2;
+      for (let n = 1; n <= N; n++) {
+        const o = oc.createOscillator();
+        o.frequency.value = n * f * (1 + 0.00003 * n * n);
+        o.detune.value = (rnd() - 0.5) * 3;
+        const g = oc.createGain();
+        const curve = new Float32Array(pts);
+        const base = 1 / Math.pow(n, 1.15);
+        for (let i = 0; i < pts; i++) {
+          const t = (i / (pts - 1)) * dur;
+          const centre = 2.5 + 19 * Math.exp(-t / 1.7) + 0.7 * Math.sin(t * 4.1 + wobble);
+          const band = Math.exp(-((n - centre) ** 2) / (2 * 2.4 * 2.4));
+          const ring = base * Math.exp(-t / (3.4 / (1 + 0.045 * n)));
+          const buzz = 0.16 * band * Math.exp(-t / 2.6) / Math.sqrt(n);
+          const attack = Math.min(1, t / 0.006);
+          const tail = Math.min(1, (dur - t) / 0.6);
+          curve[i] = attack * tail * (ring + buzz);
+        }
+        curve[0] = 0;
+        g.gain.setValueCurveAtTime(curve, 0, dur);
+        o.connect(g).connect(oc.destination);
+        o.start(0);
+      }
+      plucks.set(key, oc.startRendering().then(buf => {
+        const d = buf.getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+        if (peak > 0) for (let i = 0; i < d.length; i++) d[i] *= 0.9 / peak;
+        return buf;
+      }));
+    }
+    return plucks.get(key);
+  }
+
+  const LEVEL = { tanpura: 0.5, cello: 0.42, sine: 0.6, organ: 0.4 };
+  const SEND = { tanpura: 0.28, cello: 0.3, sine: 0.12, organ: 0.6 };
+
+  function makeVoice(kind, midi) {
+    const f = hz(midi);
+    const out = ac.createGain();
+    out.gain.value = 0;
+    out.connect(bus);
+    const send = ac.createGain();
+    send.gain.value = SEND[kind];
+    out.connect(send).connect(wet);
+    const sources = [];
+    let timer = null, alive = true;
+    const start = node => { node.start(); sources.push(node); return node; };
+    const now = ac.currentTime;
+    const fadeIn = s => {
+      out.gain.setValueAtTime(0, ac.currentTime);
+      out.gain.linearRampToValueAtTime(LEVEL[kind], ac.currentTime + s);
+    };
+
+    if (kind === 'sine') {
+      const o = ac.createOscillator();
+      o.frequency.value = f;
+      o.connect(out);
+      start(o);
+      fadeIn(0.4);
+    }
+
+    if (kind === 'cello') {
+      // open-string double stop: the note and the fifth above it
+      const body = [[210, 1.2, 6], [470, 1.4, 4], [1150, 2, 5], [2700, 2.5, 3]].map(([fr, q, db]) => {
+        const p = ac.createBiquadFilter();
+        p.type = 'peaking';
+        p.frequency.value = fr;
+        p.Q.value = q;
+        p.gain.value = db;
+        return p;
+      });
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 4200;
+      body.reduce((a, b) => (a.connect(b), b)).connect(lp).connect(out);
+      [[f, 0.55, 5.1], [f * 1.5, 0.4, 4.7]].forEach(([fr, level, rate], i) => {
+        const o = ac.createOscillator();
+        const amps = [];
+        for (let n = 1; n <= 40 && n * fr < 6000; n++) amps.push((1 / n) * (n === 1 ? 0.8 : 1));
+        o.setPeriodicWave(wave(amps));
+        o.frequency.value = fr;
+        const vib = ac.createOscillator();
+        vib.frequency.value = rate;
+        const vibDepth = ac.createGain();
+        vibDepth.gain.value = 4;
+        vib.connect(vibDepth).connect(o.detune);
+        const g = ac.createGain();
+        g.gain.value = level;
+        const bow = ac.createOscillator();   // slow swell of bow pressure
+        bow.frequency.value = 0.11 + i * 0.05;
+        const bowDepth = ac.createGain();
+        bowDepth.gain.value = level * 0.12;
+        bow.connect(bowDepth).connect(g.gain);
+        o.connect(g).connect(body[0]);
+        start(o); start(vib); start(bow);
+      });
+      const hiss = noise();
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2600;
+      bp.Q.value = 0.8;
+      const hg = ac.createGain();
+      hg.gain.value = 0.018;
+      hiss.connect(bp).connect(hg).connect(body[0]);
+      start(hiss);
+      fadeIn(0.9);
+    }
+
+    if (kind === 'organ') {
+      const principal = [1, 0.5, 0.32, 0.2, 0.12, 0.08, 0.06, 0.04, 0.03, 0.02];
+      const stopped = [1, 0, 0.18, 0, 0.07, 0, 0.03];
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5000;
+      lp.connect(out);
+      const ranks = [
+        [f, principal, 0.32, 0], [f * 2, principal, 0.14, 1.2], [f / 2, stopped, 0.3, -0.8],
+        [f * 1.5, principal, 0.2, 0.6], [f * 3, principal, 0.05, -1],
+      ];
+      const wind = ac.createOscillator();   // a hint of wind wobble
+      wind.frequency.value = 0.35;
+      const windDepth = ac.createGain();
+      windDepth.gain.value = 0.7;
+      wind.connect(windDepth);
+      start(wind);
+      ranks.forEach(([fr, amps, level, cents]) => {
+        const o = ac.createOscillator();
+        o.setPeriodicWave(wave(amps.filter((_, i) => (i + 1) * fr < 9000)));
+        o.frequency.value = fr;
+        o.detune.value = cents;
+        windDepth.connect(o.detune);
+        const g = ac.createGain();
+        g.gain.value = level;
+        o.connect(g).connect(lp);
+        start(o);
+        // the little "chiff" as a pipe speaks
+        const ch = noise();
+        const bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = Math.min(8000, fr * 4);
+        bp.Q.value = 4;
+        const cg = ac.createGain();
+        cg.gain.setValueAtTime(0, now);
+        cg.gain.linearRampToValueAtTime(level * 0.6, now + 0.02);
+        cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        ch.connect(bp).connect(cg).connect(lp);
+        start(ch);
+        ch.stop(now + 0.3);
+      });
+      fadeIn(0.25);
+    }
+
+    if (kind === 'tanpura') {
+      // pa, sa, sa, low sa — over and over
+      const strings = [
+        { f: f * 0.75, seed: 11, gain: 0.8, pan: -0.25, gap: 1.05 },
+        { f: f, seed: 23, gain: 0.7, pan: 0.05, gap: 1.0 },
+        { f: f * Math.pow(2, 1.5 / 1200), seed: 37, gain: 0.7, pan: 0.12, gap: 1.0 },
+        { f: f / 2, seed: 51, gain: 0.95, pan: 0.25, gap: 1.75 },
+      ];
+      out.gain.value = LEVEL.tanpura;
+      Promise.all(strings.map(s => pluck(s.f, s.seed))).then(bufs => {
+        if (!alive) return;
+        let next = ac.currentTime + 0.08, idx = 0;
+        const tick = () => {
+          while (next < ac.currentTime + 0.4) {
+            const s = strings[idx];
+            const src = ac.createBufferSource();
+            src.buffer = bufs[idx];
+            const g = ac.createGain();
+            g.gain.value = s.gain * (0.88 + Math.random() * 0.2);
+            const p = ac.createStereoPanner();
+            p.pan.value = s.pan;
+            src.connect(g).connect(p).connect(out);
+            src.start(next);
+            sources.push(src);
+            src.onended = () => { const i = sources.indexOf(src); if (i >= 0) sources.splice(i, 1); };
+            next += s.gap * (0.97 + Math.random() * 0.06);
+            idx = (idx + 1) % strings.length;
+          }
+        };
+        tick();
+        timer = setInterval(tick, 100);
+      });
+    }
+
+    return {
+      stop() {
+        alive = false;
+        clearInterval(timer);
+        const t = ac.currentTime;
+        out.gain.cancelScheduledValues(t);
+        out.gain.setValueAtTime(out.gain.value, t);
+        out.gain.linearRampToValueAtTime(0, t + 0.35);
+        setTimeout(() => {
+          sources.slice().forEach(s => { try { s.stop(); } catch (e) {} });
+          out.disconnect();
+          send.disconnect();
+        }, 600);
+      },
+    };
+  }
+
+  function restartDrone() {
+    if (voice) { voice.stop(); voice = null; }
+    if (droneOn) voice = makeVoice(set.sound, droneMidi());
+  }
+
+  /* ---------- microphone + pitch ---------- */
+  let micOn = false, micStream = null, micTap = null, micBuf = null, yin = null;
+
+  async function startMic() {
+    audio();
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+      });
+    } catch (e) {
+      hint('I can\'t hear a microphone. Check that this page is allowed to use it.', true);
+      return;
+    }
+    const src = ac.createMediaStreamSource(micStream);
+    micTap = ac.createAnalyser();
+    micTap.fftSize = 2048;
+    const sink = ac.createGain();
+    sink.gain.value = 0;
+    src.connect(micTap).connect(sink).connect(ac.destination);
+    micBuf = new Float32Array(micTap.fftSize);
+    yin = new Float32Array(micTap.fftSize / 2);
+    micOn = true;
+    hint('', false);
+    paintButtons();
+  }
+
+  function stopMic() {
+    micOn = false;
+    micStream?.getTracks().forEach(t => t.stop());
+    micTap?.disconnect();
+    micStream = micTap = null;
+    paintButtons();
+  }
+
+  // YIN pitch detection: how far apart the waveform repeats itself
+  function detect(buf, sr) {
+    let rms = 0;
+    for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+    rms = Math.sqrt(rms / buf.length);
+    if (rms < 0.004) return { rms, f: 0, clarity: 0 };
+    const W = buf.length >> 1;
+    const tMin = Math.max(2, Math.floor(sr / 1400));
+    const tMax = Math.min(W - 2, Math.floor(sr / 55));
+    const d = yin;
+    d[0] = 1;
+    let run = 0;
+    for (let tau = 1; tau <= tMax + 1; tau++) {
+      let s = 0;
+      for (let j = 0; j < W; j++) {
+        const diff = buf[j] - buf[j + tau];
+        s += diff * diff;
+      }
+      run += s;
+      d[tau] = run ? (s * tau) / run : 1;
+    }
+    let tau = -1;
+    for (let t = tMin; t <= tMax; t++) {
+      if (d[t] < 0.15) {
+        while (t + 1 <= tMax && d[t + 1] < d[t]) t++;
+        tau = t;
+        break;
+      }
+    }
+    if (tau < 0) {
+      let best = tMin;
+      for (let t = tMin; t <= tMax; t++) if (d[t] < d[best]) best = t;
+      if (d[best] > 0.3) return { rms, f: 0, clarity: 0 };
+      tau = best;
+    }
+    const a = d[tau - 1], b = d[tau], c = d[tau + 1];
+    const bend = a + c - 2 * b;
+    const exact = bend > 0 ? tau + (a - c) / (2 * bend) : tau;
+    return { rms, f: sr / exact, clarity: 1 - b };
+  }
+
+  /* ---------- drawing ---------- */
+  const canvas = $('spec');
+  const g = canvas.getContext('2d');
+  const LO = 35.5, HI = 84.5;   // C2 to C6, with half a step of air at each end
+  let W = 0, H = 0, dpr = 1, gutter = 0;
+  let bg, trail, spare, halo, core;
+
+  const yOf = m => ((HI - m) / (HI - LO)) * H;
+  const layer = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+  // Vertical slices of light: a warm wide halo and a bright narrow core
+  function sprite(sigma, reach, colour) {
+    const h = Math.ceil(sigma * reach) * 2 + 1, mid = (h - 1) / 2;
+    const c = layer(1, h);
+    const cx = c.getContext('2d');
+    const img = cx.createImageData(1, h);
+    for (let i = 0; i < h; i++) {
+      const v = Math.exp(-((i - mid) ** 2) / (2 * sigma * sigma));
+      const [r, gr, b] = colour(v);
+      img.data.set([r, gr, b, Math.round(255 * v)], i * 4);
+    }
+    cx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = Math.max(1, Math.round(r.width * dpr));
+    H = Math.max(1, Math.round(r.height * dpr));
+    canvas.width = W;
+    canvas.height = H;
+    gutter = Math.round(52 * dpr);
+    bg = layer(W, H);
+    trail = layer(W - gutter, H);
+    spare = layer(W - gutter, H);
+    halo = sprite(13 * dpr, 3, v => [255, Math.round(120 + 70 * v), Math.round(50 + 50 * v)]);
+    core = sprite(2.2 * dpr, 3, v => [255, Math.round(215 + 38 * v), Math.round(160 + 85 * v)]);
+    paintBackground();
+  }
+
+  function panelInk(a) { return `rgba(245, 237, 224, ${a})`; }
+
+  function paintBackground() {
+    const c = bg.getContext('2d');
+    c.clearRect(0, 0, W, H);
+    const rel = scaleRel();
+    for (let m = Math.ceil(LO); m <= HI; m++) {
+      const r = ((m - set.tonic) % 12 + 12) % 12;
+      const y = Math.round(yOf(m)) + 0.5;
+      const a = r === 0 ? 0.16 : rel.has(r) ? (set.scale === 'chromatic' ? 0.06 : 0.08) : 0.025;
+      c.strokeStyle = panelInk(a);
+      c.lineWidth = dpr;
+      c.beginPath();
+      c.moveTo(gutter - 4 * dpr, y);
+      c.lineTo(W, y);
+      c.stroke();
+    }
+  }
+
+  // smoothed state for the voice and the drone
+  let pitch = null, glow = 0, wobble = 0, pend = null, pendCount = 0;
+  let lastPitch = null, lastGlow = 0, carry = 0, droneGlow = 0, droneLevel = 0, droneHold = 0;
+  let last = performance.now();
+  const tapBuf = new Float32Array(1024);
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+
+    /* listen */
+    let target = 0;
+    if (micOn && micTap) {
+      micTap.getFloatTimeDomainData(micBuf);
+      const r = detect(micBuf, ac.sampleRate);
+      if (r.f > 55 && r.f < 1400) {
+        const raw = 69 + 12 * Math.log2(r.f / 440);
+        const loud = Math.min(1, Math.max(0, (r.rms - 0.004) / 0.03));
+        const clear = Math.min(1, Math.max(0, (r.clarity - 0.75) / 0.2));
+        target = Math.pow(loud, 0.5) * clear;
+        if (pitch === null || glow < 0.04) {
+          pitch = raw;
+        } else if (Math.abs(raw - pitch) > 1.2) {
+          // a big jump has to hold for a few frames, so octave slips don't streak
+          pendCount = pend !== null && Math.abs(raw - pend) < 0.7 ? pendCount + 1 : 1;
+          pend = raw;
+          if (pendCount >= 3) { pitch = raw; pendCount = 0; } else target = glow;
+        } else {
+          pendCount = 0;
+          const k = 1 - Math.exp(-dt / 0.045);
+          wobble += (Math.min(1, Math.abs(raw - pitch) * 4) - wobble) * (1 - Math.exp(-dt / 0.4));
+          pitch += (raw - pitch) * k;
+        }
+      }
+    }
+    glow += (target - glow) * (1 - Math.exp(-dt / (target > glow ? 0.03 : 0.14)));
+
+    /* the drone's breathing, for the highlighted lines */
+    droneGlow += ((droneOn ? 1 : 0) - droneGlow) * (1 - Math.exp(-dt / 0.5));
+    if (ac && droneGlow > 0.01) {
+      droneTap.getFloatTimeDomainData(tapBuf);
+      let s = 0;
+      for (let i = 0; i < tapBuf.length; i++) s += tapBuf[i] * tapBuf[i];
+      const level = Math.sqrt(s / tapBuf.length);
+      droneHold = Math.max(level, droneHold * Math.exp(-dt / 2));
+      const norm = droneHold > 0 ? level / droneHold : 0;
+      droneLevel += (norm - droneLevel) * (1 - Math.exp(-dt / 0.08));
+    }
+
+    /* move the trail along and draw the newest slice */
+    const tw = W - gutter;
+    if (micOn) {
+      carry += (tw / 8) * dt;   // about eight seconds across
+      const dx = Math.floor(carry);
+      carry -= dx;
+      if (dx > 0) {
+        const s = spare.getContext('2d');
+        s.clearRect(0, 0, tw, H);
+        s.drawImage(trail, -dx, 0);
+        s.globalCompositeOperation = 'destination-out';
+        s.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt / 5)})`;
+        s.fillRect(0, 0, tw, H);
+        s.globalCompositeOperation = 'lighter';
+        const from = lastPitch === null || Math.abs(pitch - lastPitch) > 2 ? pitch : lastPitch;
+        for (let k = 0; k < dx; k++) {
+          const t = (k + 1) / dx;
+          const i = lastGlow + (glow - lastGlow) * t;
+          if (i < 0.01 || pitch === null) continue;
+          const y = yOf(from + (pitch - from) * t);
+          const x = tw - dx + k;
+          const spread = 1 + wobble * 0.8;
+          const hh = halo.height * spread;
+          s.globalAlpha = i * 0.55;
+          s.drawImage(halo, x, y - hh / 2, 1, hh);
+          s.globalAlpha = i;
+          s.drawImage(core, x, y - core.height / 2, 1, core.height);
+        }
+        s.globalAlpha = 1;
+        s.globalCompositeOperation = 'source-over';
+        [trail, spare] = [spare, trail];
+        lastPitch = pitch;
+        lastGlow = glow;
+      }
+    }
+
+    /* compose the picture */
+    g.clearRect(0, 0, W, H);
+    g.drawImage(bg, 0, 0);
+
+    const rel = scaleRel();
+    const fifthRel = 7;
+    // which lines the drone lights: every octave and fifth, or (sine) just its one pitch
+    const droneRole = m => {
+      if (set.sound === 'sine') return m === droneMidi() ? 0 : null;
+      const r = ((m - set.tonic) % 12 + 12) % 12;
+      return r === 0 || r === fifthRel ? r : null;
+    };
+    if (droneGlow > 0.01) {
+      g.globalCompositeOperation = 'lighter';
+      for (let m = Math.ceil(LO); m <= HI; m++) {
+        const r = droneRole(m);
+        if (r === null) continue;
+        const y = yOf(m);
+        const strength = droneGlow * (r === 0 ? 0.5 : 0.32) * (0.55 + 0.45 * droneLevel);
+        const reach = (r === 0 ? 9 : 7) * dpr;
+        const band = g.createLinearGradient(0, y - reach, 0, y + reach);
+        const tint = r === 0 ? '170, 200, 255' : '190, 170, 255';
+        band.addColorStop(0, `rgba(${tint}, 0)`);
+        band.addColorStop(0.5, `rgba(${tint}, ${strength})`);
+        band.addColorStop(1, `rgba(${tint}, 0)`);
+        g.fillStyle = band;
+        g.fillRect(gutter - 4 * dpr, y - reach, W, reach * 2);
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+
+    g.globalCompositeOperation = 'lighter';
+    g.drawImage(trail, gutter, 0);
+    // a little ember where your voice is right now
+    if (micOn && pitch !== null && glow > 0.02) {
+      const y = yOf(pitch), x = W - 3 * dpr, r = 26 * dpr;
+      const ember = g.createRadialGradient(x, y, 0, x, y, r);
+      ember.addColorStop(0, `rgba(255, 240, 210, ${0.8 * glow})`);
+      ember.addColorStop(0.25, `rgba(255, 180, 100, ${0.35 * glow})`);
+      ember.addColorStop(1, 'rgba(255, 140, 60, 0)');
+      g.fillStyle = ember;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
+
+    // soft fade under the labels so the light slips behind them
+    const fade = g.createLinearGradient(gutter - 4 * dpr, 0, gutter + 30 * dpr, 0);
+    const panel = getComputedStyle(canvas).backgroundColor;
+    fade.addColorStop(0, panel);
+    fade.addColorStop(1, panel.replace('rgb(', 'rgba(').replace(')', ', 0)'));
+    g.fillStyle = fade;
+    g.fillRect(gutter - 4 * dpr, 0, 34 * dpr, H);
+
+    // note labels down the side
+    g.font = `${11 * dpr}px "IBM Plex Mono", monospace`;
+    g.textAlign = 'right';
+    g.textBaseline = 'middle';
+    const near = micOn && pitch !== null && glow > 0.05 ? Math.round(pitch) : null;
+    for (let m = Math.ceil(LO); m <= HI; m++) {
+      const r = ((m - set.tonic) % 12 + 12) % 12;
+      if (!rel.has(r) && m !== near) continue;
+      const lit = m === near ? Math.min(1, glow * 1.4) : 0;
+      const droneLit = droneRole(m) !== null ? droneGlow : 0;
+      let a = r === 0 ? 0.85 : 0.5;
+      if (!rel.has(r)) a = 0;
+      a = Math.min(1, a + droneLit * 0.2 + lit);
+      g.fillStyle = lit > 0.05
+        ? `rgba(255, ${Math.round(237 - 40 * lit)}, ${Math.round(224 - 90 * lit)}, ${a})`
+        : panelInk(a);
+      g.font = `${r === 0 ? 600 : 400} ${11 * dpr}px "IBM Plex Mono", monospace`;
+      g.fillText(noteLabel(m, r === 0 && set.labels === 'names'), gutter - 10 * dpr, yOf(m));
+    }
+
+    showReadout();
+    requestAnimationFrame(frame);
+  }
+
+  let shown = '';
+  function showReadout() {
+    let note = '–', cents = '', close = false;
+    const live = micOn && pitch !== null && glow > 0.05;
+    if (pitch !== null) {
+      const m = Math.round(pitch);
+      const c = Math.round((pitch - m) * 100);
+      note = noteLabel(m, set.labels === 'names');
+      cents = (c > 0 ? '+' : c < 0 ? '−' : '±') + Math.abs(c) + '¢';
+      close = Math.abs(c) <= 8;
+    }
+    const key = note + cents + close + live;
+    if (key === shown) return;
+    shown = key;
+    $('note').textContent = note;
+    $('cents').textContent = cents;
+    $('cents').classList.toggle('close', close && live);
+    document.querySelector('.readout').classList.toggle('quiet', !live);
+  }
+
+  function hint(text, show) {
+    const h = $('hint');
+    if (text) h.textContent = text;
+    h.classList.toggle('gone', !show);
+  }
+
+  /* ---------- controls ---------- */
+  function fillTonics() {
+    const names = mode() === 'minor' ? MINOR_KEYS : MAJOR_KEYS;
+    $('tonic').innerHTML = names.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+    $('tonic').value = set.tonic;
+  }
+
+  const LABEL_TEXT = { names: 'C D E', solfege: 'do re mi', numbers: '1 2 3' };
+  const LABEL_NEXT = { names: 'solfege', solfege: 'numbers', numbers: 'names' };
+
+  function paintButtons() {
+    $('drone-btn').textContent = droneOn ? '■ drone' : '▶ drone';
+    $('drone-btn').setAttribute('aria-pressed', droneOn);
+    $('mic-btn').textContent = micOn ? '■ stop' : '🎤 sing';
+    $('mic-btn').setAttribute('aria-pressed', micOn);
+    document.querySelectorAll('#sound button').forEach(b => b.classList.toggle('on', b.dataset.sound === set.sound));
+    $('label-mode').textContent = LABEL_TEXT[set.labels];
+    $('octave').value = set.octave;
+    $('scale').value = set.scale;
+    $('vol').value = set.vol;
+  }
+
+  $('drone-btn').addEventListener('click', () => {
+    audio();
+    droneOn = !droneOn;
+    restartDrone();
+    paintButtons();
+  });
+
+  $('sound').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.sound === set.sound) return;
+    set.sound = b.dataset.sound;
+    save();
+    if (droneOn) restartDrone();
+    paintButtons();
+  });
+
+  $('tonic').addEventListener('change', e => {
+    set.tonic = +e.target.value;
+    save();
+    if (droneOn) restartDrone();
+    paintBackground();
+  });
+
+  $('octave').addEventListener('change', e => {
+    set.octave = +e.target.value;
+    save();
+    if (droneOn) restartDrone();
+  });
+
+  $('scale').addEventListener('change', e => {
+    set.scale = e.target.value;
+    save();
+    fillTonics();
+    paintBackground();
+  });
+
+  $('label-mode').addEventListener('click', () => {
+    set.labels = LABEL_NEXT[set.labels];
+    save();
+    paintButtons();
+  });
+
+  $('vol').addEventListener('input', e => {
+    set.vol = +e.target.value;
+    save();
+    if (bus) bus.gain.setTargetAtTime(set.vol * set.vol, ac.currentTime, 0.05);
+  });
+
+  $('mic-btn').addEventListener('click', () => (micOn ? stopMic() : startMic()));
+
+  window.addEventListener('resize', resize);
+  document.fonts?.ready.then(() => paintBackground());
+
+  fillTonics();
+  paintButtons();
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// light / dark toggle, same as the blog
+(() => {
+  const root = document.documentElement;
+  const btn = document.querySelector('.theme-toggle');
+  const isDark = () => root.dataset.theme === 'dark';
+  const show = () => {
+    btn.textContent = isDark() ? '☼' : '☾';
+    btn.title = isDark() ? 'Light mode' : 'Dark mode';
+  };
+  btn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>
