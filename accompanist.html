@@ -352,7 +352,7 @@
      One line per chord, in the order you click through them: the chord, then (optionally)
      the words it lands on, shown under the big chord name. Lines starting with // are notes
      and are skipped. A song shows up in the menu once it has at least one chord line.
-     The key menu marks the song's first chord as its original key. */
+     A song starts in the key it's written in here; the key menu can move it anywhere. */
   const SONGS = {
     'amazing-grace': {
       title: 'Amazing Grace',
@@ -440,7 +440,6 @@
     .filter(l => l && !l.startsWith('//'))
     .map(l => { const [chord, ...words] = l.split(/\s+/); return [chord, words.join(' ')]; });
   const songText = id => songLines(id).map(l => l[0]).join(' ');
-  const songKey = id => (parseChord(songLines(id)[0][0]) || {}).root;
   let cues = [];
 
   /* ---------- keys: the first chord says what key we're in ---------- */
@@ -472,8 +471,7 @@
     const first = chords[0], minor = isMinor(first);
     box.innerHTML = Array.from({ length: 12 }, (_, pc) => {
       const name = (minor ? MINOR_KEYS : MAJOR_KEYS)[pc] + (minor ? 'm' : '');
-      const tag = set.song && pc === songKey(set.song) ? ' (original)' : '';
-      return `<option value="${pc}">${name}${tag}</option>`;
+      return `<option value="${pc}">${name}</option>`;
     }).join('');
     box.value = first.root;
   }
