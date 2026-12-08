@@ -160,7 +160,9 @@
     #drone-btn, #mic-btn { min-width: 6.2rem; }
 
     .nudge button { font-size: 0.6rem; padding: 0.3rem 0.45rem; line-height: 1.5; }
-    .nudge button:disabled { opacity: 0.35; cursor: default; background: transparent; }
+    .nudge button:disabled,
+    .octaves button:disabled { opacity: 0.35; cursor: default; background: transparent; }
+    .octaves button { font-style: italic; padding: 0.3rem 0.5rem; }
 
     /* sound choice: one joined strip of buttons */
     .seg { display: inline-flex; }
@@ -266,14 +268,13 @@
     <div class="row">
       <button id="drone-btn" type="button" aria-pressed="false">▶ drone</button>
       <select id="tonic" aria-label="Drone note"></select>
-      <select id="octave" aria-label="Drone octave">
-        <option value="2">2</option>
-        <option value="3">3</option>
-        <option value="4">4</option>
-      </select>
       <div class="seg nudge" role="group" aria-label="Move the drone by a half step">
         <button type="button" id="pitch-up" title="Up a half step" aria-label="Up a half step">▲</button>
         <button type="button" id="pitch-down" title="Down a half step" aria-label="Down a half step">▼</button>
+      </div>
+      <div class="seg octaves" role="group" aria-label="Move the drone by an octave">
+        <button type="button" id="oct-up" title="Up an octave">8va</button>
+        <button type="button" id="oct-down" title="Down an octave">8vb</button>
       </div>
       <div class="seg" id="sound" role="group" aria-label="Drone sound">
         <button type="button" data-sound="organ">organ</button>
@@ -291,7 +292,7 @@
         <option value="minor">minor</option>
         <option value="chromatic">chromatic</option>
       </select>
-      <button id="label-mode" type="button" title="Switch between note names, solfège and numbers">C D E</button>
+      <button id="label-mode" type="button" title="Switch between note names, solfège and numbers">do re mi</button>
       <div class="readout quiet" aria-live="off">
         <span id="note">–</span><span id="cents"></span>
       </div>
@@ -313,6 +314,7 @@
     { tonic: 0, octave: 3, sound: 'organ', scale: 'major', labels: 'names', vol: 0.7 },
     (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })()
   );
+  set.octave = 3;   // the drone always starts in octave 3
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
 
   /* ---------- music helpers ---------- */
@@ -997,9 +999,10 @@
     $('mic-btn').textContent = micOn ? '■ stop' : '🎤 sing';
     $('mic-btn').setAttribute('aria-pressed', micOn);
     document.querySelectorAll('#sound button').forEach(b => b.classList.toggle('on', b.dataset.sound === set.sound));
-    $('label-mode').textContent = LABEL_TEXT[set.labels];
-    $('octave').value = set.octave;
-    $('pitch-up').disabled = droneMidi() >= 71;
+    $('label-mode').textContent = LABEL_TEXT[LABEL_NEXT[set.labels]];   // shows what a click switches to
+    $('oct-up').disabled = droneMidi() + 12 > 83;
+    $('oct-down').disabled = droneMidi() - 12 < 36;
+    $('pitch-up').disabled = droneMidi() >= 83;
     $('pitch-down').disabled = droneMidi() <= 36;
     $('scale').value = set.scale;
     $('vol').value = set.vol;
@@ -1021,9 +1024,9 @@
     paintButtons();
   });
 
-  // drone pitch from the menus or the arrows, kept between C2 and B4
+  // drone pitch from the menus or the arrows, kept between C2 and B5
   function setPitch(tonic, octave) {
-    const m = Math.min(71, Math.max(36, 12 * (octave + 1) + tonic));
+    const m = Math.min(83, Math.max(36, 12 * (octave + 1) + tonic));
     set.tonic = m % 12;
     set.octave = Math.floor(m / 12) - 1;
     save();
@@ -1034,7 +1037,8 @@
   }
 
   $('tonic').addEventListener('change', e => setPitch(+e.target.value, set.octave));
-  $('octave').addEventListener('change', e => setPitch(set.tonic, +e.target.value));
+  $('oct-up').addEventListener('click', () => setPitch(set.tonic, set.octave + 1));
+  $('oct-down').addEventListener('click', () => setPitch(set.tonic, set.octave - 1));
   $('pitch-up').addEventListener('click', () => setPitch(set.tonic + 1, set.octave));
   $('pitch-down').addEventListener('click', () => setPitch(set.tonic - 1, set.octave));
 
