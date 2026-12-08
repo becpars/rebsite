@@ -175,8 +175,6 @@
 
     #vol { width: 5.5rem; accent-color: var(--text); }
 
-    #label-mode { min-width: 4.6rem; }
-
     .readout {
       margin-left: auto;
       display: inline-flex;
@@ -265,10 +263,10 @@
         <option value="4">4</option>
       </select>
       <div class="seg" id="sound" role="group" aria-label="Drone sound">
+        <button type="button" data-sound="organ">organ</button>
         <button type="button" data-sound="tanpura">tanpura</button>
         <button type="button" data-sound="cello">cello</button>
         <button type="button" data-sound="sine">sine</button>
-        <button type="button" data-sound="organ">organ</button>
       </div>
       <label class="vol" title="Drone volume">vol <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
     </div>
@@ -280,7 +278,6 @@
         <option value="minor">minor</option>
         <option value="chromatic">chromatic</option>
       </select>
-      <button id="label-mode" type="button" title="Switch between note names, solfège and numbers">C D E</button>
       <div class="readout quiet" aria-live="off">
         <span id="note">–</span><span id="cents"></span>
       </div>
@@ -299,7 +296,7 @@
   /* ---------- settings (remembered between visits) ---------- */
   const KEY = 'vocal-tuner';
   const set = Object.assign(
-    { tonic: 0, octave: 3, sound: 'tanpura', scale: 'major', labels: 'names', vol: 0.7 },
+    { tonic: 0, octave: 3, sound: 'organ', scale: 'major', vol: 0.7 },
     (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })()
   );
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
@@ -344,10 +341,10 @@
   const droneMidi = () => 12 * (set.octave + 1) + set.tonic;
 
   // What to call a note (midi number) in the chosen label style
-  function noteLabel(m, withOctave) {
+  function noteLabel(m, withOctave, style = 'names') {
     const rel = ((m - set.tonic) % 12 + 12) % 12;
-    if (set.labels === 'solfege') return SOLFEGE[mode()][rel];
-    if (set.labels === 'numbers') return NUMBERS[rel];
+    if (style === 'solfege') return SOLFEGE[mode()][rel];
+    if (style === 'numbers') return NUMBERS[rel];
     const name = spelling()[((m % 12) + 12) % 12];
     return withOctave ? name + (Math.floor(m / 12) - 1) : name;
   }
@@ -743,7 +740,7 @@
     H = Math.max(1, Math.round(r.height * dpr));
     canvas.width = W;
     canvas.height = H;
-    gutter = Math.round(52 * dpr);
+    gutter = Math.round(100 * dpr);   // room for three columns: C D E, do re mi, 1 2 3
     bg = layer(W, H);
     trail = layer(W - gutter, H);
     spare = layer(W - gutter, H);
@@ -926,7 +923,11 @@
         ? `rgba(255, ${Math.round(237 - 40 * lit)}, ${Math.round(224 - 90 * lit)}, ${a})`
         : panelInk(a);
       g.font = `${r === 0 ? 600 : 400} ${11 * dpr}px "IBM Plex Mono", monospace`;
-      g.fillText(noteLabel(m, r === 0 && set.labels === 'names'), gutter - 10 * dpr, yOf(m));
+      const y = yOf(m);
+      g.fillText(noteLabel(m, r === 0), gutter - 65 * dpr, y);
+      if (lit <= 0.05) g.fillStyle = panelInk(a * 0.75);
+      g.fillText(noteLabel(m, false, 'solfege'), gutter - 34 * dpr, y);
+      g.fillText(noteLabel(m, false, 'numbers'), gutter - 10 * dpr, y);
     }
 
     showReadout();
@@ -940,7 +941,7 @@
     if (pitch !== null) {
       const m = Math.round(pitch);
       const c = Math.round((pitch - m) * 100);
-      note = noteLabel(m, set.labels === 'names');
+      note = noteLabel(m, true);
       cents = (c > 0 ? '+' : c < 0 ? '−' : '±') + Math.abs(c) + '¢';
       close = Math.abs(c) <= 8;
     }
@@ -966,8 +967,6 @@
     $('tonic').value = set.tonic;
   }
 
-  const LABEL_TEXT = { names: 'C D E', solfege: 'do re mi', numbers: '1 2 3' };
-  const LABEL_NEXT = { names: 'solfege', solfege: 'numbers', numbers: 'names' };
 
   function paintButtons() {
     $('drone-btn').textContent = droneOn ? '■ drone' : '▶ drone';
@@ -975,7 +974,6 @@
     $('mic-btn').textContent = micOn ? '■ stop' : '🎤 sing';
     $('mic-btn').setAttribute('aria-pressed', micOn);
     document.querySelectorAll('#sound button').forEach(b => b.classList.toggle('on', b.dataset.sound === set.sound));
-    $('label-mode').textContent = LABEL_TEXT[set.labels];
     $('octave').value = set.octave;
     $('scale').value = set.scale;
     $('vol').value = set.vol;
@@ -1015,12 +1013,6 @@
     save();
     fillTonics();
     paintBackground();
-  });
-
-  $('label-mode').addEventListener('click', () => {
-    set.labels = LABEL_NEXT[set.labels];
-    save();
-    paintButtons();
   });
 
   $('vol').addEventListener('input', e => {
