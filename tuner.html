@@ -221,7 +221,11 @@
       border: 1px solid var(--panel-edge);
       border-radius: 10px;
       box-shadow: 0 2px 14px rgba(26, 39, 68, 0.12);
+      cursor: grab;
+      touch-action: none;
     }
+
+    #spec.dragging { cursor: grabbing; }
 
     .hint {
       position: absolute;
@@ -658,7 +662,7 @@
     }
     const src = ac.createMediaStreamSource(micStream);
     micTap = ac.createAnalyser();
-    micTap.fftSize = 2048;
+    micTap.fftSize = 4096;
     const sink = ac.createGain();
     sink.gain.value = 0;
     src.connect(micTap).connect(sink).connect(ac.destination);
@@ -684,8 +688,8 @@
     rms = Math.sqrt(rms / buf.length);
     if (rms < 0.004) return { rms, f: 0, clarity: 0 };
     const W = buf.length >> 1;
-    const tMin = Math.max(2, Math.floor(sr / 1400));
-    const tMax = Math.min(W - 2, Math.floor(sr / 55));
+    const tMin = Math.max(2, Math.floor(sr / 2200));
+    const tMax = Math.min(W - 2, Math.floor(sr / 31));
     const d = yin;
     d[0] = 1;
     let run = 0;
@@ -721,11 +725,19 @@
   /* ---------- drawing ---------- */
   const canvas = $('spec');
   const g = canvas.getContext('2d');
-  const LO = 35.5, HI = 84.5;   // C2 to C6, with half a step of air at each end
-  let W = 0, H = 0, dpr = 1, gutter = 0;
+  // The whole chart runs C1 to C7; four octaves show at a time, and you drag to see the rest
+  const TOP = 96.5, BOTTOM = 23.5, SPAN = 49;
+  let hi = Math.min(TOP, Math.max(BOTTOM + SPAN, +set.view || 84.5));   // C2 to C6 to begin
+  let W = 0, H = 0, FH = 0, dpr = 1, gutter = 0, pxPer = 1, offset = 0;
   let bg, trail, spare, halo, core;
 
-  const yOf = m => ((HI - m) / (HI - LO)) * H;
+  const lo = () => hi - SPAN;
+  const yFull = m => (TOP - m) * pxPer;          // position on the whole C1–C7 sheet
+  const yOf = m => yFull(m) - offset;            // position in the window you can see
+  const setView = h => {
+    hi = Math.min(TOP, Math.max(BOTTOM + SPAN, h));
+    offset = Math.round((TOP - hi) * pxPer);
+  };
   const layer = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
   // Vertical slices of light: a warm wide halo and a bright narrow core
@@ -751,9 +763,12 @@
     canvas.width = W;
     canvas.height = H;
     gutter = Math.round(52 * dpr);
-    bg = layer(W, H);
-    trail = layer(W - gutter, H);
-    spare = layer(W - gutter, H);
+    pxPer = H / SPAN;
+    FH = Math.ceil((TOP - BOTTOM) * pxPer);
+    setView(hi);
+    bg = layer(W, FH);
+    trail = layer(W - gutter, FH);
+    spare = layer(W - gutter, FH);
     halo = sprite(13 * dpr, 3, v => [255, Math.round(120 + 70 * v), Math.round(50 + 50 * v)]);
     core = sprite(2.2 * dpr, 3, v => [255, Math.round(215 + 38 * v), Math.round(160 + 85 * v)]);
     paintBackground();
@@ -763,11 +778,11 @@
 
   function paintBackground() {
     const c = bg.getContext('2d');
-    c.clearRect(0, 0, W, H);
+    c.clearRect(0, 0, W, FH);
     const rel = scaleRel();
-    for (let m = Math.ceil(LO); m <= HI; m++) {
+    for (let m = Math.ceil(BOTTOM); m <= TOP; m++) {
       const r = ((m - set.tonic) % 12 + 12) % 12;
-      const y = Math.round(yOf(m)) + 0.5;
+      const y = Math.round(yFull(m)) + 0.5;
       const a = r === 0 ? 0.16 : rel.has(r) ? (set.scale === 'chromatic' ? 0.06 : 0.08) : 0.025;
       c.strokeStyle = panelInk(a);
       c.lineWidth = dpr;
@@ -793,7 +808,7 @@
     if (micOn && micTap) {
       micTap.getFloatTimeDomainData(micBuf);
       const r = detect(micBuf, ac.sampleRate);
-      if (r.f > 55 && r.f < 1400) {
+      if (r.f > 31 && r.f < 2200) {
         const raw = 69 + 12 * Math.log2(r.f / 440);
         const loud = Math.min(1, Math.max(0, (r.rms - 0.004) / 0.03));
         const clear = Math.min(1, Math.max(0, (r.clarity - 0.75) / 0.2));
@@ -835,18 +850,18 @@
       carry -= dx;
       if (dx > 0) {
         const s = spare.getContext('2d');
-        s.clearRect(0, 0, tw, H);
+        s.clearRect(0, 0, tw, FH);
         s.drawImage(trail, -dx, 0);
         s.globalCompositeOperation = 'destination-out';
         s.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt / 5)})`;
-        s.fillRect(0, 0, tw, H);
+        s.fillRect(0, 0, tw, FH);
         s.globalCompositeOperation = 'lighter';
         const from = lastPitch === null || Math.abs(pitch - lastPitch) > 2 ? pitch : lastPitch;
         for (let k = 0; k < dx; k++) {
           const t = (k + 1) / dx;
           const i = lastGlow + (glow - lastGlow) * t;
           if (i < 0.01 || pitch === null) continue;
-          const y = yOf(from + (pitch - from) * t);
+          const y = yFull(from + (pitch - from) * t);
           const x = tw - dx + k;
           const spread = 1 + wobble * 0.8;
           const hh = halo.height * spread;
@@ -865,7 +880,7 @@
 
     /* compose the picture */
     g.clearRect(0, 0, W, H);
-    g.drawImage(bg, 0, 0);
+    g.drawImage(bg, 0, offset, W, H, 0, 0, W, H);
 
     const rel = scaleRel();
     const fifthRel = 7;
@@ -877,7 +892,7 @@
     };
     if (droneGlow > 0.01) {
       g.globalCompositeOperation = 'lighter';
-      for (let m = Math.ceil(LO); m <= HI; m++) {
+      for (let m = Math.ceil(lo()); m <= hi; m++) {
         const r = droneRole(m);
         if (r === null) continue;
         const y = yOf(m);
@@ -895,7 +910,7 @@
     }
 
     g.globalCompositeOperation = 'lighter';
-    g.drawImage(trail, gutter, 0);
+    g.drawImage(trail, 0, offset, W - gutter, H, gutter, 0, W - gutter, H);
     // a little ember where your voice is right now
     if (micOn && pitch !== null && glow > 0.02) {
       const y = yOf(pitch), x = W - 3 * dpr, r = 26 * dpr;
@@ -921,7 +936,7 @@
     g.textAlign = 'right';
     g.textBaseline = 'middle';
     const near = micOn && pitch !== null && glow > 0.05 ? Math.round(pitch) : null;
-    for (let m = Math.ceil(LO); m <= HI; m++) {
+    for (let m = Math.ceil(lo()); m <= hi; m++) {
       const r = ((m - set.tonic) % 12 + 12) % 12;
       if (!rel.has(r) && m !== near) continue;
       const lit = m === near ? Math.min(1, glow * 1.4) : 0;
@@ -1043,6 +1058,42 @@
   });
 
   $('mic-btn').addEventListener('click', () => (micOn ? stopMic() : startMic()));
+
+  // drag the chart (or scroll over it) to see higher or lower notes
+  let dragY = null;
+  const nudgeView = semis => {
+    const before = hi;
+    setView(hi + semis);
+    return hi !== before;
+  };
+  const keepView = () => { set.view = +hi.toFixed(2); save(); };
+  canvas.addEventListener('pointerdown', e => {
+    dragY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (dragY === null) return;
+    nudgeView(((e.clientY - dragY) * dpr) / pxPer);
+    dragY = e.clientY;
+  });
+  const endDrag = () => {
+    if (dragY === null) return;
+    dragY = null;
+    canvas.classList.remove('dragging');
+    keepView();
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  let wheelSave = null;
+  canvas.addEventListener('wheel', e => {
+    const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H / dpr : 1);
+    if (nudgeView((-px * dpr) / pxPer)) {
+      e.preventDefault();
+      clearTimeout(wheelSave);
+      wheelSave = setTimeout(keepView, 300);
+    }
+  }, { passive: false });
 
   window.addEventListener('resize', resize);
   document.fonts?.ready.then(() => paintBackground());
