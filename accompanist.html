@@ -313,12 +313,40 @@
 
     .below {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
-      margin-top: 0.5rem;
+      justify-content: center;
+      gap: 0.8rem 1.4rem;
+      margin-top: 1.1rem;
     }
 
-    .keys { margin-left: auto; font-size: 0.7rem; color: var(--muted); }
+    /* the two big round buttons under the stage */
+    .row button.big {
+      width: 6.2rem;
+      height: 6.2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      padding: 0.6rem;
+      border-radius: 50%;
+      font-size: 0.7rem;
+      line-height: 1.2;
+      text-align: center;
+    }
+    .big .sym { font-size: 1.6rem; line-height: 1; }
+
+    .keys { flex-basis: 100%; text-align: center; font-size: 0.7rem; color: var(--muted); }
+
+    #start-note {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+    #start-note[hidden] { display: none; }
+    #start-note.on { box-shadow: 0 0 10px var(--glow); }
 
     @media (max-width: 560px) {
       .page { padding: 0 1rem 4rem; }
@@ -343,7 +371,7 @@
     <div class="row songs">
       <label class="slider" for="songs">songs</label>
       <select id="songs" aria-label="Load a song">
-        <option value="">pick one…</option>
+        <option value="">custom</option>
       </select>
       <label class="slider" for="key">key</label>
       <select id="key" aria-label="Key"></select>
@@ -370,8 +398,8 @@
     </div>
 
     <div class="row below">
-      <button type="button" id="back-btn" title="Previous chord">◀ back</button>
-      <button type="button" id="stop-btn" title="Stop and go back to the start">■ stop</button>
+      <button type="button" class="big" id="start-note" title="Hold to hear the first note of the melody" hidden><span class="sym">♪</span>hear starting note</button>
+      <button type="button" class="big" id="stop-btn" title="Stop and go back to the start"><span class="sym">■</span>stop</button>
       <span class="keys">space or → for next · ← back · esc stops</span>
     </div>
   </div>
@@ -393,7 +421,10 @@
      One line per chord, in the order you click through them: the chord, then (optionally)
      the words it lands on, shown under the big chord name. Lines starting with // are notes
      and are skipped. A song shows up in the menu once it has at least one chord line.
-     A song starts in the key it's written in here; the key menu can move it anywhere. */
+     A song starts in the key it's written in here; the key menu can move it anywhere.
+     start: the scale degree the melody starts on, counted from the first chord (1 to 7; 'b3' or '#4'
+     for a flat or sharp one). It sounds between A3 and G#4; add ' for an octave up or , for down
+     (start: "5'" or "5,"). Leave it out and there's no "hear starting note" button for that song. */
   const SONGS = {
     'chromatic-ascent': {
       title: 'Vocal Exercise - Chromatic Ascent',
@@ -415,6 +446,7 @@
     },
     'amazing-grace': {
       title: 'Amazing Grace',
+      start: 5,
       chords: `
         G    Amazing
         G7   grace, how
@@ -637,6 +669,7 @@
     paintChips(marks);
     if (pos >= chords.length) pos = chords.length ? chords.length - 1 : -1;
     paintStage();
+    $('start-note').hidden = startNote() === null;
   }
 
   /* ---------- voicing ---------- */
@@ -735,6 +768,61 @@
   }
 
   const LEVEL = 0.4, SEND = 0.6;
+
+  // the song's starting note, as a MIDI number (null if the song doesn't say)
+  const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11], MINOR_SCALE = [0, 2, 3, 5, 7, 8, 10];
+  function startNote() {
+    const song = set.song && SONGS[set.song];
+    if (!song || song.start === undefined || !chords.length) return null;
+    const m = String(song.start).trim().match(/^([#b♯♭]?)([1-7])([',]*)$/);
+    if (!m) return null;
+    const scale = isMinor(chords[0]) ? MINOR_SCALE : MAJOR_SCALE;
+    const shift = m[1] === '#' || m[1] === '♯' ? 1 : m[1] ? -1 : 0;
+    let note = lowest(chords[0].root + scale[m[2] - 1] + shift + 12, 57);   // A3 to G#4
+    for (const ch of m[3]) note += ch === "'" ? 12 : -12;
+    return note + 12 * octave;
+  }
+
+  // one organ pipe (plus a soft 4' above it) for as long as the button is held
+  function makeNote(m) {
+    const out = ac.createGain();
+    out.gain.value = 0;
+    out.connect(bus);
+    const send = ac.createGain();
+    send.gain.value = SEND;
+    out.connect(send).connect(wet);
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 5000;
+    lp.connect(out);
+    const principal = [1, 0.5, 0.32, 0.2, 0.12, 0.08, 0.06, 0.04, 0.03, 0.02];
+    const sources = [[hz(m), 0.5], [hz(m) * 2, 0.1]].map(([fr, level]) => {
+      const o = ac.createOscillator();
+      o.setPeriodicWave(wave(principal.filter((_, i) => (i + 1) * fr < 9000)));
+      o.frequency.value = fr;
+      const g = ac.createGain();
+      g.gain.value = level;
+      o.connect(g).connect(lp);
+      o.start();
+      return o;
+    });
+    const now = ac.currentTime;
+    out.gain.setValueAtTime(0, now);
+    out.gain.linearRampToValueAtTime(LEVEL, now + 0.05);
+    return {
+      stop() {
+        const t = ac.currentTime;
+        out.gain.cancelScheduledValues(t);
+        out.gain.setValueAtTime(out.gain.value, t);
+        out.gain.linearRampToValueAtTime(0, t + 0.15);
+        setTimeout(() => {
+          sources.forEach(s => { try { s.stop(); } catch (e) {} });
+          out.disconnect();
+          send.disconnect();
+        }, 800);
+      },
+    };
+  }
 
   // the organ: a bass with a 16' stop under it, and the upper voices with a 4' above
   let octave = 0;   // 8va / 8vb, from two octaves down to two up; starts in the middle each visit
@@ -954,7 +1042,12 @@
 
   $('songs').addEventListener('change', e => {
     const id = e.target.value;
-    if (!id) return;
+    if (!id) {   // "custom": keep the chords, just as your own (no words, no starting note)
+      set.song = '';
+      save();
+      readChords();
+      return;
+    }
     if (voice) voice.stop(true);
     voice = null;
     pos = -1;
@@ -1040,8 +1133,41 @@
   $('stage').addEventListener('click', next);
   $('prev-arrow').addEventListener('click', e => { e.stopPropagation(); back(); });
   $('next-arrow').addEventListener('click', e => { e.stopPropagation(); next(); });
-  $('back-btn').addEventListener('click', back);
   $('stop-btn').addEventListener('click', stop);
+
+  // hold "hear starting note" to hear the song's first melody note
+  let held = null;
+  function holdStart() {
+    const m = startNote();
+    if (held || m === null) return;
+    audio();
+    held = makeNote(m);
+    $('start-note').classList.add('on');
+  }
+  function releaseStart() {
+    if (!held) return;
+    held.stop();
+    held = null;
+    $('start-note').classList.remove('on');
+  }
+  const startBtn = $('start-note');
+  startBtn.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();   // no focus ring, no text selection on a long press
+    startBtn.setPointerCapture(e.pointerId);
+    holdStart();
+  });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => startBtn.addEventListener(t, releaseStart));
+  startBtn.addEventListener('contextmenu', e => e.preventDefault());
+  startBtn.addEventListener('keydown', e => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();   // don't move to the next chord
+    if (!e.repeat) holdStart();
+  });
+  startBtn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') releaseStart(); });
+  startBtn.addEventListener('blur', releaseStart);
+  window.addEventListener('blur', releaseStart);
 
   function setOctave(o) {
     octave = Math.max(-2, Math.min(2, o));
