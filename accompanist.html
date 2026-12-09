@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Accompanist</title>
-  <meta name="description" content="A free accompanist for singers. Type a chord progression and click through it like slides, played on organ or a soft synth pad.">
+  <meta name="description" content="A free accompanist for singers. Type a chord progression and click through it like slides, played on organ, a soft synth pad or Rhodes electric piano.">
   <link rel="canonical" href="https://hellorebec.ca/accompanist.html">
   <meta property="og:title" content="Accompanist">
-  <meta property="og:description" content="Type a chord progression and click through it like slides, played on organ or a soft synth pad.">
+  <meta property="og:description" content="Type a chord progression and click through it like slides, played on organ, a soft synth pad or Rhodes electric piano.">
   <meta property="og:url" content="https://hellorebec.ca/accompanist.html">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
@@ -190,7 +190,6 @@
     .octaves button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
     .octaves button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
     .octaves button:disabled { opacity: 0.35; cursor: default; background: transparent; }
-    .sounds button { font-style: normal; }
 
     .slider {
       display: inline-flex;
@@ -286,7 +285,7 @@
 
     .songs { margin-bottom: 0.5rem; }
 
-    #songs, #key {
+    #songs, #key, #sound {
       font-family: inherit;
       font-size: 0.75rem;
       padding: 0.3rem 0.4rem;
@@ -444,10 +443,12 @@
         <button type="button" id="oct-up" title="Up an octave">8va</button>
         <button type="button" id="oct-down" title="Down an octave">8vb</button>
       </div>
-      <div class="octaves sounds" role="group" aria-label="Sound">
-        <button type="button" data-sound="organ" title="Pipe organ">organ</button>
-        <button type="button" data-sound="pad" title="A soft, gentle synth pad">pad</button>
-      </div>
+      <label class="slider" for="sound">sound</label>
+      <select id="sound" aria-label="Sound">
+        <option value="organ">organ</option>
+        <option value="pad">soft pad</option>
+        <option value="rhodes">rhodes</option>
+      </select>
       <label class="slider" title="Volume">vol <input id="vol" type="range" min="0" max="1" step="0.01"></label>
     </div>
 
@@ -679,6 +680,56 @@
         C trials, Lord,
         D soon be
         G over.
+      `,
+    },
+    'my-funny-valentine': {
+      title: 'My Funny Valentine',
+      start: 1,
+      chords: `
+        // the words are under copyright, so the cues are just section names (it's A A bridge A)
+        Cm        A
+        Cm(maj7)
+        Cm7
+        Cm6
+        Abmaj7
+        Fm7
+        Dm7b5
+        G7b9
+        Cm        A
+        Cm(maj7)
+        Cm7
+        Cm6
+        Abmaj7
+        Fm7
+        Bb7
+        Ebmaj7    bridge
+        Fm7
+        Gm7
+        Fm7
+        Ebmaj7
+        Fm7
+        Gm7
+        Fm7
+        Gm7
+        C7
+        Fm7
+        Bb7
+        Ebmaj7
+        Dm7b5
+        G7b9
+        Cm        A
+        Cm(maj7)
+        Cm7
+        Cm6
+        Abmaj7
+        Dm7b5
+        G7b9
+        Cm
+        Bb7
+        Ebmaj7
+        Fm7
+        Bb7
+        Eb6
       `,
     },
   };
@@ -976,6 +1027,78 @@
     };
   }
 
+  // how loud each part is per instrument, balanced so switching sounds doesn't jump in volume
+  const LEVELS = {
+    rhodes: { bass: 0.24, upper: 0.26, note: 0.45 },
+  };
+
+  /* ---------- rhodes electric piano ----------
+     A little FM: each note's tone is bent by a partner at the same pitch, a touch more at
+     first (a soft bell as the hammer meets the tine) then mellowing as it rings. Played gently:
+     the hammer eases in rather than striking. It rings down like a piano, with a gentle
+     suitcase tremolo. */
+  function makeRhodes(parts) {   // parts: [[midi, level], …]
+    const out = ac.createGain();
+    out.gain.value = LEVEL;
+    out.connect(bus);
+    const send = ac.createGain();
+    send.gain.value = 0.45;
+    out.connect(send).connect(wet);
+    const trem = ac.createGain();
+    trem.connect(out);
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3500;
+    lp.connect(trem);
+    const sources = [];
+    const wobble = ac.createOscillator();
+    wobble.frequency.value = 4.2;
+    const wobbleDepth = ac.createGain();
+    wobbleDepth.gain.value = 0.12;
+    wobble.connect(wobbleDepth).connect(trem.gain);
+    wobble.start();
+    sources.push(wobble);
+    const now = ac.currentTime;
+    parts.forEach(([m, level]) => {
+      const f = hz(m);
+      const car = ac.createOscillator();
+      car.frequency.value = f;
+      const mod = ac.createOscillator();
+      mod.frequency.value = f;
+      const index = ac.createGain();
+      index.gain.setValueAtTime(f * 1.3, now);
+      index.gain.setTargetAtTime(f * 0.3, now, 0.3);
+      mod.connect(index).connect(car.frequency);
+      const env = ac.createGain();
+      env.gain.setValueAtTime(0, now);
+      env.gain.linearRampToValueAtTime(level, now + 0.035);
+      env.gain.setTargetAtTime(level * 0.3, now + 0.04, 1.2);
+      car.connect(env).connect(lp);
+      // the tine's faint ding, two octaves up
+      const ding = ac.createOscillator();
+      ding.frequency.value = f * 4;
+      const dingEnv = ac.createGain();
+      dingEnv.gain.setValueAtTime(0, now);
+      dingEnv.gain.linearRampToValueAtTime(level * 0.05, now + 0.015);
+      dingEnv.gain.setTargetAtTime(0, now + 0.015, 0.06);
+      ding.connect(dingEnv).connect(lp);
+      [car, mod, ding].forEach(o => { o.start(now); sources.push(o); });
+    });
+    return {
+      stop(final) {
+        const t = ac.currentTime;
+        out.gain.cancelScheduledValues(t);
+        out.gain.setValueAtTime(out.gain.value, t);
+        out.gain.linearRampToValueAtTime(0, t + (final ? 0.4 : 0.15));   // the dampers come down
+        setTimeout(() => {
+          sources.forEach(s => { try { s.stop(); } catch (e) {} });
+          out.disconnect();
+          send.disconnect();
+        }, 900);
+      },
+    };
+  }
+
   // the song's starting note, as a MIDI number (null if the song doesn't say)
   const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11], MINOR_SCALE = [0, 2, 3, 5, 7, 8, 10];
   function startNote() {
@@ -993,6 +1116,7 @@
   // one organ pipe (plus a soft 4' above it) for as long as the button is held
   function makeNote(m) {
     if (set.sound === 'pad') return makePad([[m, 0.65]], false);
+    if (set.sound === 'rhodes') return makeRhodes([[m, LEVELS.rhodes.note]]);
     const out = ac.createGain();
     out.gain.value = 0;
     out.connect(bus);
@@ -1039,6 +1163,10 @@
     if (set.sound === 'pad') {
       const share = 3 / Math.max(3, v.upper.length);
       return makePad([[v.bass, 0.42], ...v.upper.map(m => [m, 0.3 * share])], !!(prev && prev.pad));
+    }
+    if (LEVELS[set.sound]) {
+      const lv = LEVELS[set.sound], share = 3 / Math.max(3, v.upper.length);
+      return makeRhodes([[v.bass, lv.bass], ...v.upper.map(m => [m, lv.upper * share])]);
     }
     const out = ac.createGain();
     out.gain.value = 0;
@@ -1399,17 +1527,15 @@
   $('oct-down').addEventListener('click', () => setOctave(octave - 1));
   paintOctave();
 
-  // organ or soft pad
-  const soundBtns = document.querySelectorAll('.sounds button');
-  const paintSound = () => soundBtns.forEach(b => b.classList.toggle('on', b.dataset.sound === set.sound));
-  soundBtns.forEach(b => b.addEventListener('click', () => {
-    if (set.sound === b.dataset.sound) return;
-    set.sound = b.dataset.sound;
+  // organ, soft pad or rhodes (a saved sound that's since been removed falls back to organ)
+  const soundMenu = $('sound');
+  if (![...soundMenu.options].some(o => o.value === set.sound)) set.sound = 'organ';
+  soundMenu.value = set.sound;
+  soundMenu.addEventListener('change', () => {
+    set.sound = soundMenu.value;
     save();
-    paintSound();
     if (pos >= 0) sound();
-  }));
-  paintSound();
+  });
 
   $('vol').addEventListener('input', e => {
     set.vol = +e.target.value;
