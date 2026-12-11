@@ -1,0 +1,2059 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-stitch designer</title>
+  <meta name="description" content="A free cross-stitch pattern maker. Type your own words in a choice of fonts, add little icons, start from a template, and print a chart with DMC floss colors.">
+  <link rel="canonical" href="https://hellorebec.ca/cross-stitch.html">
+  <meta property="og:title" content="Cross-stitch designer">
+  <meta property="og:description" content="Type your own words in a choice of fonts, add little icons, and print a chart with DMC floss colors.">
+  <meta property="og:url" content="https://hellorebec.ca/cross-stitch.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧵</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bungee&family=Cinzel:wght@700&family=Courier+Prime:wght@700&family=Dancing+Script:wght@700&family=Fredoka:wght@600&family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&family=Pacifico&family=Press+Start+2P&family=Rye&family=Silkscreen&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply a saved light/dark choice before the page paints (shared with the blog)
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --line: rgba(26, 39, 68, 0.25);
+      --tint: rgba(26, 39, 68, 0.07);
+      --field: rgba(255, 255, 255, 0.55);
+      --pick: rgba(0, 112, 98, 0.9);
+      --shadow: 0 2px 10px rgba(26, 39, 68, 0.16);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --text: #b2ab9f;
+      --muted: #7f889c;
+      --bg: #252c3c;
+      --accent: #cfc8bb;
+      --line: rgba(178, 171, 159, 0.25);
+      --tint: rgba(178, 171, 159, 0.08);
+      --field: rgba(0, 0, 0, 0.15);
+      --pick: rgba(255, 190, 110, 0.95);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    [hidden] { display: none !important; }
+
+    body {
+      background: var(--bg);
+      font-family: "IBM Plex Mono", "Courier New", monospace;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .theme-toggle,
+    .theme-toggle:hover,
+    .theme-toggle:focus,
+    .theme-toggle:active {
+      position: absolute;
+      top: 1.6rem;
+      right: 1.5rem;
+      margin: 0;
+      padding: 0.25rem 0.5rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover { color: var(--accent); }
+
+    .wrap {
+      position: relative;
+      left: auto;
+      top: auto;
+      transform: none;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1rem 0;
+      text-align: left;
+    }
+
+    .wrap h1 { font-size: 1.2rem; margin: 0.25rem 0 0; }
+
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 1rem 4rem;
+      font-size: 0.85rem;
+    }
+
+    .intro { margin: 0.25rem 0 0.9rem; font-size: 0.75rem; }
+
+    /* ---------- controls ---------- */
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    button.b,
+    .seg button {
+      font-family: inherit;
+      font-size: 0.75rem;
+      margin: 0;
+      padding: 0.3rem 0.6rem;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button.b:hover,
+    .seg button:hover { background: var(--tint); border-color: var(--text); color: var(--text); }
+    button.b.on,
+    button.b.on:hover { background: var(--text); border-color: var(--text); color: var(--bg); }
+    button.b:disabled { opacity: 0.35; cursor: default; background: transparent; border-color: var(--line); }
+
+    .seg { display: inline-flex; }
+    .seg button { border-radius: 0; margin-left: -1px; }
+    .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+    .seg button:last-child { border-radius: 0 6px 6px 0; }
+    .seg button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+
+    .lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    select, input[type="number"] {
+      font-family: inherit;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.4rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    select { cursor: pointer; }
+    #ideas { width: 6.5rem; }
+    input[type="number"] { width: 3.6rem; }
+    input[type="range"] { accent-color: var(--text); width: 7rem; }
+
+    .slot,
+    .slot:hover,
+    .slot:focus {
+      width: 1.7rem;
+      height: 1.7rem;
+      margin: 0;
+      padding: 0;
+      border: 2px solid var(--field);
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px var(--line);
+      cursor: pointer;
+    }
+
+    .slot:hover { box-shadow: 0 0 0 1px var(--text); }
+
+    .spacer { flex: 1; }
+
+    /* ---------- icon tray ---------- */
+    .tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin: 0 0 0.6rem;
+      padding: 0.5rem;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+    }
+
+    .tray button {
+      display: grid;
+      place-items: center;
+      min-width: 2.6rem;
+      height: 2.6rem;
+      margin: 0;
+      padding: 0 0.3rem;
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tray button:hover { border-color: var(--text); background: var(--tint); }
+    .tray canvas { image-rendering: pixelated; }
+
+    /* ---------- the fabric ---------- */
+    .board {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding: 0.6rem 0 0.4rem;
+    }
+
+    #cv {
+      display: block;
+      border-radius: 3px;
+      box-shadow: var(--shadow);
+      touch-action: none;
+    }
+
+    #info {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin: 0.2rem 0 0.9rem;
+    }
+
+    /* ---------- editor ---------- */
+    .editor {
+      padding: 0.7rem 0.8rem 0.3rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .editor .hint { margin: 0 0 0.4rem; color: var(--muted); font-size: 0.75rem; }
+
+    #e-text {
+      display: block;
+      width: 100%;
+      font: inherit;
+      font-size: 1rem;
+      padding: 0.4rem 0.6rem;
+      margin-bottom: 0.5rem;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      resize: vertical;
+    }
+
+    #e-text:focus { outline: none; border-color: var(--text); }
+
+    .fonts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .fonts button {
+      margin: 0;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .fonts button:hover { background: var(--tint); border-color: var(--text); }
+    .fonts button.on { background: var(--text); border-color: var(--text); color: var(--bg); }
+    .fonts button[data-font="8-bit"] { font-size: 0.55rem; }
+    .fonts button[data-font="pixel"] { font-size: 0.75rem; }
+
+    /* ---------- floss key ---------- */
+    .key { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-bottom: 0.8rem; }
+    .key td { padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); }
+    .key td:first-child { width: 1.6rem; }
+    .key td.n { text-align: right; color: var(--muted); }
+    .key img { display: block; width: 18px; height: 18px; border-radius: 2px; }
+    .key-title { font-size: 0.75rem; color: var(--muted); margin: 0 0 0.3rem; }
+
+    /* ---------- palette popover ---------- */
+    #palette {
+      position: fixed;
+      z-index: 50;
+      display: grid;
+      grid-template-columns: repeat(8, 1.6rem);
+      gap: 0.3rem;
+      padding: 0.55rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    #palette button {
+      width: 1.6rem;
+      height: 1.6rem;
+      margin: 0;
+      padding: 0;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    #palette button:hover { transform: scale(1.15); }
+    #palette button.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+    #palette .name { grid-column: 1 / -1; font-size: 0.7rem; color: var(--muted); min-height: 1rem; text-align: center; }
+
+    /* ---------- printing ---------- */
+    #print-area { display: none; }
+
+    @media print {
+      body > *:not(#print-area) { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      #print-area { display: block !important; font-family: "IBM Plex Mono", monospace; font-size: 10pt; }
+      #print-area h2 { font-size: 13pt; margin: 0 0 0.2rem; }
+      #print-area .meta { margin: 0 0 0.6rem; }
+      #print-area .preview { width: 45%; margin: 0 0 0.8rem; }
+      #print-area .chart { width: 100%; }
+      #print-area .key { break-inside: avoid; margin-top: 0.8rem; }
+      #print-area .key td { border-bottom: 1px solid #ccc; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a href="index.html" class="back">&larr; home</a>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+    <main>
+      <h1>Cross-stitch designer</h1>
+    </main>
+  </div>
+
+  <div class="page">
+    <p class="small intro">Type some words, add little icons, drag them around the fabric, then print the chart.</p>
+
+    <div class="row">
+      <select id="ideas" aria-label="Start from an idea">
+        <option value="">ideas</option>
+      </select>
+      <span class="lbl">size
+        <input id="w" type="number" min="8" max="300" aria-label="Width in stitches"> ×
+        <input id="h" type="number" min="8" max="300" aria-label="Height in stitches">
+      </span>
+      <button class="b" id="fit" type="button" title="Shrink or grow the fabric to fit the design">fit</button>
+      <label class="lbl" for="count">aida</label>
+      <select id="count">
+        <option value="11">11-count</option>
+        <option value="14">14-count</option>
+        <option value="16">16-count</option>
+        <option value="18">18-count</option>
+      </select>
+      <label class="lbl" for="fabric">fabric</label>
+      <select id="fabric"></select>
+      <label class="lbl" for="border">border</label>
+      <select id="border">
+        <option value="none">none</option>
+        <option value="line">line</option>
+        <option value="double">double</option>
+        <option value="dashed">dashed</option>
+        <option value="dotted">dotted</option>
+        <option value="vine">vine</option>
+        <option value="leafy">leafy</option>
+      </select>
+      <button class="slot" type="button" data-target="border" aria-label="Border colour"></button>
+      <button class="slot" type="button" data-target="border2" aria-label="Leaf colour"></button>
+    </div>
+
+    <div class="row">
+      <button class="b" id="add-text" type="button">+ text</button>
+      <button class="b" id="add-icon" type="button">+ icon</button>
+      <div class="seg" id="tools" role="group" aria-label="Tool">
+        <button type="button" data-tool="move" class="on">move</button>
+        <button type="button" data-tool="pencil">pencil</button>
+        <button type="button" data-tool="eraser">eraser</button>
+      </div>
+      <button class="slot" type="button" data-target="pencil" aria-label="Pencil colour"></button>
+      <button class="b" id="undo" type="button" title="Undo (ctrl/⌘ z)">undo</button>
+      <button class="b on" id="magnet" type="button" aria-pressed="true" title="While dragging, snap to the middle of the fabric">🧲 magnet</button>
+      <span class="spacer"></span>
+      <div class="seg" id="views" role="group" aria-label="View">
+        <button type="button" data-view="stitch" class="on">stitches</button>
+        <button type="button" data-view="chart">chart</button>
+      </div>
+    </div>
+
+    <div class="tray" id="tray" hidden></div>
+
+    <div class="board" id="board"><canvas id="cv" aria-label="Cross-stitch design"></canvas></div>
+    <p id="info"></p>
+
+    <div class="editor" id="editor"></div>
+
+    <p class="key-title">floss</p>
+    <table class="key" id="key"></table>
+
+    <div class="row">
+      <button class="b" id="print" type="button">print chart</button>
+      <button class="b" id="save" type="button">save picture</button>
+    </div>
+  </div>
+
+  <div id="palette" hidden></div>
+  <div id="print-area"></div>
+
+<script>
+(() => {
+  // ---------------------------------------------------------------------------
+  // floss: DMC numbers with approximate screen colours
+  // ---------------------------------------------------------------------------
+  const DMC = [
+    ['B5200', 'snow white', '#ffffff'], ['3865', 'winter white', '#f9f7f1'],
+    ['415', 'pearl grey', '#d3d3d6'], ['414', 'steel grey', '#8c8c8c'],
+    ['413', 'pewter grey', '#565656'], ['310', 'black', '#000000'],
+    ['3326', 'light rose', '#fbadb4'], ['899', 'rose', '#f27688'],
+    ['666', 'bright red', '#e31d42'], ['321', 'red', '#c72b3b'],
+    ['815', 'garnet', '#87071f'], ['3607', 'plum', '#c54989'],
+    ['553', 'violet', '#a3638b'], ['3837', 'ultra dark lavender', '#6c3a6e'],
+    ['210', 'lavender', '#c39fc3'],
+    ['340', 'blue violet', '#ada7c7'], ['3755', 'baby blue', '#93b4ce'],
+    ['799', 'delft blue', '#748eb6'], ['798', 'dark delft blue', '#466a8e'],
+    ['820', 'royal blue', '#0e3681'], ['597', 'turquoise', '#5ba3b3'],
+    ['3812', 'sea green', '#2f8c84'], ['699', 'green', '#056517'],
+    ['3346', 'hunter green', '#406a2e'], ['702', 'kelly green', '#47a72f'], ['704', 'chartreuse', '#9ecf34'],
+    ['3348', 'light yellow green', '#ccd9b1'], ['307', 'lemon', '#fded54'],
+    ['743', 'yellow', '#fed376'], ['740', 'tangerine', '#ff8313'],
+    ['721', 'orange spice', '#f27842'], ['3776', 'mahogany', '#cf7339'],
+    ['3864', 'mocha beige', '#cbb8a2'], ['433', 'brown', '#7a451f'],
+    ['838', 'beige brown', '#594937'],
+  ];
+  const FLOSS = Object.fromEntries(DMC.map(([code, name, hex], i) => [code, { code, name, hex, i }]));
+  const floss = code => FLOSS[code] || FLOSS['310'];
+
+  const FABRICS = {
+    white: ['white', '#fbfaf7'], cream: ['cream', '#f2e8d5'], oatmeal: ['oatmeal', '#ddd0b8'],
+    linen: ['linen', '#cdc5b6'], pink: ['pink', '#f5dde0'], sky: ['sky', '#d6e4ee'], sage: ['sage', '#d9e2cf'], black: ['black', '#26272c'],
+  };
+
+  // ---------------------------------------------------------------------------
+  // fonts (all from Google Fonts). Pixel fonts snap to whole pixels.
+  // ---------------------------------------------------------------------------
+  const FONTS = {
+    'pixel':      { family: 'Silkscreen', weight: 400, native: 5 },
+    '8-bit':      { family: 'Press Start 2P', weight: 400, native: 7 },
+    'rounded':    { family: 'Fredoka', weight: 600 },
+    'chunky':     { family: 'Bungee', weight: 400 },
+    'serif':      { family: 'Abril Fatface', weight: 400 },
+    'roman':      { family: 'Cinzel', weight: 700 },
+    'script':     { family: 'Pacifico', weight: 400, lh: 1.6, min: 11 },
+    'cursive':    { family: 'Dancing Script', weight: 700, min: 12 },
+    'gothic':     { family: 'UnifrakturCook', weight: 700, min: 9 },
+    'western':    { family: 'Rye', weight: 400 },
+    'typewriter': { family: 'Courier Prime', weight: 700 },
+  };
+  const fontSpec = (f, px) => `${f.weight} ${px}px "${f.family}"`;
+  const fontReady = f => { try { return document.fonts.check(fontSpec(f, 20), 'Ha'); } catch (e) { return true; } };
+  const loadFont = f => document.fonts.load(fontSpec(f, 20), 'HaBbgy').catch(() => []);
+
+  // ---------------------------------------------------------------------------
+  // icons: letters are colour slots, '.' is empty fabric
+  // ---------------------------------------------------------------------------
+  const ICONS = {
+    heart: { colors: { a: '321' }, rows: [
+      '.aa...aa.',
+      'aaaa.aaaa',
+      'aaaaaaaaa',
+      'aaaaaaaaa',
+      '.aaaaaaa.',
+      '..aaaaa..',
+      '...aaa...',
+      '....a....'] },
+    'little heart': { colors: { a: '899' }, rows: [
+      '.aa.aa.',
+      'aaaaaaa',
+      'aaaaaaa',
+      '.aaaaa.',
+      '..aaa..',
+      '...a...'] },
+    star: { colors: { a: '743' }, rows: [
+      '....a....',
+      '...aaa...',
+      '...aaa...',
+      'aaaaaaaaa',
+      '.aaaaaaa.',
+      '..aaaaa..',
+      '..aaaaa..',
+      '.aaa.aaa.',
+      '.aa...aa.'] },
+    sparkle: { colors: { a: '743' }, rows: [
+      '...a...',
+      '...a...',
+      '..aaa..',
+      'aaaaaaa',
+      '..aaa..',
+      '...a...',
+      '...a...'] },
+    flower: { colors: { a: '3326', b: '743', c: '702' }, rows: [
+      '.aa.aa.',
+      'aaaaaaa',
+      'aabbbaa',
+      '.abbba.',
+      'aabbbaa',
+      'aaaaaaa',
+      '.aa.aa.',
+      '...c...',
+      'cc.c...',
+      '.ccc.cc',
+      '...ccc.'] },
+    'flower vine': { colors: { a: '899', b: '743', c: '3346', d: '799', e: '3607' }, rows: [
+      '..cc...................aa.aa...................cc..',
+      '.c..c..c........c.....aaaaaaa.....c........c..c..c.',
+      '.c.c.c.cc....d..cc...aaaeaeaaa...cc..d....cc.c.c.c.',
+      '..cc.c..c...ddd..c...aaeebeeaa...c..ddd...c..c.cc..',
+      '......cccccddbddccccc.aebbbea.cccccddbddccccc......',
+      '.....c..c...ddd..c...aaeebeeaa...c..ddd...c..c.....',
+      'a.a.c..cc....d..cc...aaaeaeaaa...cc..d....cc..c.a.a',
+      'aaac...c........c.....aaaaaaa.....c........c...caaa',
+      '.a.....................aa.aa.....................a.'] },
+    'heart sprig': { colors: { a: '899', c: '3346' }, rows: [
+      '..c........aa.aa........c..',
+      '...c...c..aaaaaaa..c...c...',
+      'a.ccccccc..aaaaa..ccccccc.a',
+      '...c...c....aaa....c...c...',
+      '..c..........a..........c..'] },
+    'bumble bee': { colors: { a: '310', b: '743', c: '3755', e: '3326' }, rows: [
+      '...cc.cc.......',
+      '..c..c..c.a...a',
+      '..c..c..c..a.a.',
+      '...cc.cc...bbb.',
+      '...bbaab..bbbbb',
+      '.aabbaabbabbabb',
+      '.aabbaabbabbbeb',
+      'aaabbaabbabbbbb',
+      '.aabbaabba.bbb.',
+      '...bbaab.......'] },
+    'vine corner': { corner: true, colors: { a: '3776', b: '3776' }, rows: [
+      '.........bb.bb...........bb.bb...........bb.bb...........',
+      '..aaa....bbbbb...........bbbbb...........bbbbb...........',
+      '.a...a....bbb.............bbb.............bbb............',
+      '.a.b.a.....b...............b...............b.............',
+      '.a...a.....a...............a...............a.............',
+      '..aaaa...aaaaa...........aaaaa...........aaaaa.........a.',
+      '......a.a.....a.........a.....a.........a.....a.......a.a',
+      '.......aa......a.......a.......a.......a.......a........a',
+      '......aa.aa.....a.....a.........a.....a.........a.....aa.',
+      'bb...a..ab.a.....aaaaa...........aaaaa...........aaaaa...',
+      'bbb..a..a.bba......a...............a...............a.....',
+      '.bbbaa...abba......b...............b...............b.....',
+      'bbb..a....aaa.....bbb.............bbb.............bbb....',
+      'bb...a...........bbbbb...........bbbbb...........bbbbb...',
+      '......a..........bb.bb...........bb.bb...........bb.bb...',
+      '.......a.................................................',
+      '........a................................................',
+      '.........a...bb..........................................',
+      '.........a..bbb..........................................',
+      '.........aabbb...........................................',
+      '.........a..bbb..........................................',
+      '.........a...bb..........................................',
+      '........a................................................',
+      '.......a.................................................',
+      '......a..................................................',
+      'bb...a...................................................',
+      'bbb..a...................................................',
+      '.bbbaa...................................................',
+      'bbb..a...................................................',
+      'bb...a...................................................',
+      '......a..................................................',
+      '.......a.................................................',
+      '........a................................................',
+      '.........a...bb..........................................',
+      '.........a..bbb..........................................',
+      '.........aabbb...........................................',
+      '.........a..bbb..........................................',
+      '.........a...bb..........................................',
+      '........a................................................',
+      '.......a.................................................',
+      '......a..................................................',
+      '.....a...................................................',
+      '..a.a....................................................',
+      '.a..a....................................................',
+      '..aa.....................................................'] },
+    sun: { colors: { a: '743' }, rows: [
+      '.....a.....',
+      '.a...a...a.',
+      '..a.....a..',
+      '....aaa....',
+      '...aaaaa...',
+      'aa.aaaaa.aa',
+      '...aaaaa...',
+      '....aaa....',
+      '..a.....a..',
+      '.a...a...a.',
+      '.....a.....'] },
+    moon: { colors: { a: '743' }, rows: [
+      '..aaaa..',
+      '.aaa....',
+      'aaa.....',
+      'aaa.....',
+      'aaa.....',
+      'aaa.....',
+      '.aaa....',
+      '..aaaa..'] },
+    cloud: { colors: { a: '3755' }, rows: [
+      '...aaa.....',
+      '..aaaaa.aa.',
+      '..aaaaaaaaa',
+      '.aaaaaaaaaa',
+      'aaaaaaaaaaa',
+      '.aaaaaaaaa.'] },
+    snowflake: { colors: { a: '799' }, rows: [
+      '....a....',
+      '.a..a..a.',
+      '..a.a.a..',
+      '...aaa...',
+      'aaaaaaaaa',
+      '...aaa...',
+      '..a.a.a..',
+      '.a..a..a.',
+      '....a....'] },
+    tree: { colors: { a: '699', b: '433' }, rows: [
+      '....a....',
+      '...aaa...',
+      '..aaaaa..',
+      '...aaa...',
+      '..aaaaa..',
+      '.aaaaaaa.',
+      '..aaaaa..',
+      '.aaaaaaa.',
+      'aaaaaaaaa',
+      '....b....',
+      '....b....'] },
+    cross: { colors: { a: '433' }, variants: {
+      large: [
+        '...aaa...',
+        '...aaa...',
+        '...aaa...',
+        'aaaaaaaaa',
+        'aaaaaaaaa',
+        'aaaaaaaaa',
+        '...aaa...',
+        '...aaa...',
+        '...aaa...',
+        '...aaa...',
+        '...aaa...',
+        '...aaa...'],
+      medium: [
+        '..a..',
+        '..a..',
+        'aaaaa',
+        '..a..',
+        '..a..',
+        '..a..',
+        '..a..',
+        '..a..'],
+      small: [
+        '.a.',
+        'aaa',
+        '.a.',
+        '.a.',
+        '.a.'] } },
+    mushroom: { colors: { a: '321', b: 'B5200', c: '3865' }, rows: [
+      '...aaa...',
+      '.aabaaaa.',
+      'aaaaaabaa',
+      'abaaaaaaa',
+      'aaaaabaaa',
+      '...ccc...',
+      '...ccc...',
+      '..ccccc..'] },
+    notes: { colors: { a: '310' }, rows: [
+      '..aaaaaa',
+      '..aaaaaa',
+      '..a....a',
+      '..a....a',
+      '..a....a',
+      '..a....a',
+      'aaa..aaa',
+      'aaa..aaa'] },
+    // bands repeat sideways to make a row; trailing empty columns are trimmed
+    'square band': { band: true, preview: 2, colors: { a: '3837' }, rows: [
+      'aaa.',
+      'a.a.',
+      'aaa.'] },
+    'dotted x band': { band: true, colors: { a: '3837' }, rows: [
+      'a.a...',
+      '.a..a.',
+      'a.a...'] },
+    'heart band': { band: true, colors: { a: '3837' }, rows: [
+      '.a.a......',
+      'aaaaa.a.a.',
+      '.aaa...a..',
+      '..a...a.a.'] },
+    'square x band': { band: true, colors: { a: '3837' }, rows: [
+      'aaa.a.a.',
+      'a.a..a..',
+      'aaa.a.a.'] },
+    'cross heart band': { band: true, colors: { a: '3837' }, variants: {
+      regular: [
+        '.a........',
+        'aaa..a.a..',
+        '.a..aaaaa.',
+        '.a...aaa..',
+        '.a....a...'],
+      'small crosses': [
+        '.a...a.a..',
+        'aaa.aaaaa.',
+        '.a...aaa..',
+        '.a....a...'] } },
+    'cross dot band': { band: true, colors: { a: '3837' }, variants: {
+      regular: [
+        '.a....',
+        'aaa...',
+        '.a..a.',
+        '.a....',
+        '.a....'],
+      'small crosses': [
+        '.a....',
+        'aaa.a.',
+        '.a....',
+        '.a....'] } },
+    'cross x band': { band: true, colors: { a: '3837' }, variants: {
+      regular: [
+        '.a......',
+        'aaa.a.a.',
+        '.a...a..',
+        '.a..a.a.',
+        '.a......'],
+      'small crosses': [
+        '.a..a.a.',
+        'aaa..a..',
+        '.a..a.a.',
+        '.a......'] } },
+    'tulip band': { band: true, colors: { a: '321', e: '3326', b: '743', f: '740', c: '702', d: '799', g: '3346' }, rows: [
+      'a.a.a.....b.b.b.....',
+      'aaaaa.....bbbbb.....',
+      'aaeaa.....bbfbb.....',
+      '.aaa.......bbb......',
+      '..c.........c.......',
+      'c.c.c.....c.c.c.....',
+      '.ccc...d...ccc...d..',
+      '..c...ddd...c...ddd.',
+      '..c....d....c....d..',
+      '..c.........c.......',
+      'gggggggggggggggggggg'] },
+  };
+  // icons with a choice of sizes start out as their first one
+  // corner pieces can be flipped to sit in any corner
+  for (const art of Object.values(ICONS)) {
+    if (!art.corner) continue;
+    const r = art.rows, mx = rows => rows.map(row => [...row].reverse().join(''));
+    art.variants = { '↖': r, '↗': mx(r), '↙': [...r].reverse(), '↘': mx([...r].reverse()) };
+  }
+  for (const art of Object.values(ICONS)) if (art.variants) art.rows = Object.values(art.variants)[0];
+
+  // an icon's rows, with a band repeated n times
+  function iconRows(art, n, variant) {
+    const base = (art.variants && art.variants[variant]) || art.rows;
+    if (!art.band) return base;
+    const rows = base.map(row => row.repeat(Math.max(1, n || 1)));
+    let w = rows[0].length;
+    while (w > 1 && rows.every(row => row[w - 1] === '.')) w--;
+    return rows.map(row => row.slice(0, w));
+  }
+
+  // ---------------------------------------------------------------------------
+  // ideas to start from. Rows are laid out centred, top to bottom.
+  // ---------------------------------------------------------------------------
+  const IDEAS = {
+    kind: { label: 'be kind', fabric: 'cream', border: 'dashed', bcolor: '3348', rows: [
+      [{ icon: 'flower' }, { text: 'be kind', font: 'rounded', size: 9, color: '3607' }, { icon: 'flower' }]] },
+    home: { label: 'home sweet home', fabric: 'cream', border: 'double', bcolor: '798', rows: [
+      [{ icon: 'heart', scale: 2 }],
+      [{ text: 'home sweet home', font: 'cursive', size: 13, color: '798' }],
+      [{ icon: 'little heart' }, { icon: 'little heart' }, { icon: 'little heart' }]] },
+    baby: { label: 'new baby', fabric: 'white', border: 'dotted', bcolor: '3755', rows: [
+      [{ icon: 'sparkle' }, { text: 'Olive', font: 'script', size: 13, color: '799' }, { icon: 'sparkle' }],
+      [{ text: '12.10.2026', font: 'pixel', size: 5, color: '3755' }]] },
+    wedding: { label: 'wedding', fabric: 'white', border: 'line', bcolor: '3864', rows: [
+      [{ text: 'A', font: 'gothic', size: 13, color: '815' }, { icon: 'heart' }, { text: 'B', font: 'gothic', size: 13, color: '815' }],
+      [{ text: '06.20.2027', font: 'pixel', size: 5, color: '838' }]] },
+    sunshine: { label: 'hello sunshine', fabric: 'white', border: 'none', rows: [
+      [{ icon: 'sun', scale: 2 }],
+      [{ text: 'hello sunshine', font: 'cursive', size: 13, color: '740' }]] },
+    snow: { label: 'let it snow', fabric: 'sky', border: 'dotted', bcolor: '799', rows: [
+      [{ icon: 'snowflake' }, { icon: 'snowflake' }, { icon: 'snowflake' }],
+      [{ text: 'LET IT SNOW', font: 'roman', size: 10, spacing: 1, color: '820' }]] },
+    cozy: { label: 'stay cozy', fabric: 'cream', border: 'line', bcolor: '815', rows: [
+      [{ icon: 'mushroom' }, { icon: 'mushroom', scale: 2 }, { icon: 'mushroom' }],
+      [{ text: 'stay cozy', font: '8-bit', size: 7, color: '815' }]] },
+    dream: { label: 'dream big', fabric: 'white', border: 'none', rows: [
+      [{ icon: 'sparkle' }, { icon: 'star', scale: 2 }, { icon: 'sparkle' }],
+      [{ text: 'dream big', font: 'script', size: 12, color: '3607' }]] },
+    music: { label: 'music', fabric: 'cream', border: 'double', bcolor: '310', rows: [
+      [{ icon: 'notes' }, { text: 'sing out', font: 'typewriter', size: 8, color: '310' }, { icon: 'notes' }]] },
+    alphabet: { label: 'alphabet sampler', fabric: 'oatmeal', border: 'line', bcolor: '321', gap: 3, rows: [
+      [{ text: 'ABCDEFGHI', font: 'pixel', size: 5, color: '321' }],
+      [{ text: 'JKLMNOPQR', font: 'pixel', size: 5, color: '798' }],
+      [{ text: 'STUVWXYZ', font: 'pixel', size: 5, color: '699' }],
+      [{ icon: 'little heart' }, { icon: 'little heart' }, { icon: 'little heart' }, { icon: 'little heart' }]] },
+    garland: { label: 'flower garland', fabric: 'white', border: 'dotted', bcolor: '820', margin: 5, rows: [
+      [{ icon: 'flower vine' }],
+      [{ text: 'Bless This Home', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '820' }],
+      [{ icon: 'heart sprig' }],
+      [{ text: 'EST. 2026', font: '8-bit', size: 7, color: '3346' }],
+      [{ icon: 'flower vine' }]] },
+    verse: { label: 'verse sampler', fabric: 'linen', border: 'none', gap: 2, rows: [
+      [{ icon: 'square band', fill: true }],
+      [{ text: 'Stitch by stitch', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3837' }],
+      [{ icon: 'dotted x band', fill: true }],
+      [{ icon: 'little heart', color: '3837' }, { text: 'And row by row', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3837' }, { icon: 'little heart', color: '3837' }],
+      [{ icon: 'heart band', fill: true }],
+      [{ text: 'A little love', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3837' }],
+      [{ icon: 'square x band', fill: true }],
+      [{ icon: 'little heart', color: '3837' }, { icon: 'little heart', color: '3837' }, { text: 'Is how things grow', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3837' }, { icon: 'little heart', color: '3837' }, { icon: 'little heart', color: '3837' }],
+      [{ icon: 'square band', fill: true }]] },
+    garden: { label: 'vine border', fabric: 'cream', border: 'vine', bcolor: '3346', bcolor2: '702', margin: 4, rows: [
+      [{ icon: 'flower' }, { text: 'grow gently', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3346' }, { icon: 'flower' }]] },
+    corners: { label: 'vine corners', fabric: 'white', border: 'none', w: 120, h: 90, gap: 3,
+      corners: { icon: 'vine corner', at: ['↖', '↘'] }, rows: [
+      [{ text: 'Bloom', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3776' }],
+      [{ text: 'where you', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3776' }],
+      [{ text: 'are planted', font: 'rounded', size: 9, weight: 'thin', spacing: 1, color: '3776' }]] },
+  };
+
+  // ---------------------------------------------------------------------------
+  // state
+  // ---------------------------------------------------------------------------
+  const STORE = 'crossstitch';
+  let state = null;           // { w, h, count, fabric, border: {style, color}, pencil, els: [], paint: {} }
+  let sel = [];               // ids of the selected elements
+  let tool = 'move';
+  let view = 'stitch';
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const $ = s => document.querySelector(s);
+  const cv = $('#cv');
+  const ctx = cv.getContext('2d');
+  const picked = () => state.els.filter(e => sel.includes(e.id));
+  const selected = () => { const p = picked(); return p.length === 1 ? p[0] : null; };
+
+  // ---------------------------------------------------------------------------
+  // turning elements into stitches
+  // ---------------------------------------------------------------------------
+  const S = 6;  // samples per stitch, each way
+  const scratch = document.createElement('canvas');
+  const sctx = scratch.getContext('2d', { willReadFrequently: true });
+  const capCache = {};
+  const rasterCache = new Map();
+
+  function capRatio(f) {
+    const k = f.family;
+    if (capCache[k]) return capCache[k];
+    sctx.font = fontSpec(f, 200);
+    const r = sctx.measureText('H').actualBoundingBoxAscent / 200 || 0.7;
+    if (fontReady(f)) capCache[k] = r;
+    return r;
+  }
+
+  function fromCells(cells) {
+    if (!cells.length) return { w: 0, h: 0, ox: 0, oy: 0, rows: [] };
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of cells) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const grid = Array.from({ length: h }, () => Array(w).fill('.'));
+    for (const [x, y, ch] of cells) grid[y - y0][x - x0] = ch || 'a';
+    return { w, h, ox: x0, oy: y0, rows: grid.map(r => r.join('')) };
+  }
+
+  // Text is anchored at its horizontal centre and the first line's baseline.
+  function rasterText(el) {
+    const f = FONTS[el.font] || FONTS.pixel;
+    const fontPx = el.size / capRatio(f);
+    const px = fontPx * S;
+    const thresh = { thin: 0.6, regular: 0.42, bold: 0.22 }[el.weight] ?? 0.42;
+    const pitch = Math.max(el.size + 2, Math.round(fontPx * (f.lh || 1.3)));
+    const gap = (el.spacing || 0) * S;
+    const cells = [];
+
+    el.text.split('\n').forEach((line, li) => {
+      if (!line.trim()) return;
+      sctx.font = fontSpec(f, px);
+      // with extra spacing, letters are placed one at a time
+      const parts = gap ? [...line] : [line];
+      let pen = 0, left = 0, right = 0, asc = 0, desc = 0;
+      const placed = parts.map(p => {
+        const m = sctx.measureText(p);
+        const at = pen;
+        left = Math.max(left, m.actualBoundingBoxLeft - at);
+        right = Math.max(right, at + m.actualBoundingBoxRight);
+        asc = Math.max(asc, m.actualBoundingBoxAscent);
+        desc = Math.max(desc, m.actualBoundingBoxDescent);
+        pen += m.width + gap;
+        return [p, at];
+      });
+      const lc = Math.ceil(left / S) + 1;
+      const cols = lc + Math.ceil(right / S) + 2;
+      const up = Math.ceil(asc / S) + 1;
+      const rows = up + Math.ceil(desc / S) + 1;
+      scratch.width = cols * S;
+      scratch.height = rows * S;
+      sctx.font = fontSpec(f, px);
+      sctx.textBaseline = 'alphabetic';
+      sctx.fillStyle = '#000';
+      for (const [p, at] of placed) sctx.fillText(p, lc * S + at, up * S);
+      const data = sctx.getImageData(0, 0, cols * S, rows * S).data;
+      const lineCells = [];
+      const full = S * S * 255;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let sum = 0;
+          for (let yy = 0; yy < S; yy++) {
+            let i = ((r * S + yy) * cols * S + c * S) * 4 + 3;
+            for (let xx = 0; xx < S; xx++, i += 4) sum += data[i];
+          }
+          if (sum / full >= thresh) lineCells.push([c, r - up]);
+        }
+      }
+      if (!lineCells.length) return;
+      let mn = Infinity, mx = -Infinity;
+      for (const [c] of lineCells) { mn = Math.min(mn, c); mx = Math.max(mx, c); }
+      const shift = -mn - Math.floor((mx - mn + 1) / 2);
+      for (const [c, r] of lineCells) cells.push([c + shift, r + li * pitch]);
+    });
+    return fromCells(cells);
+  }
+
+  // Icons are anchored at their horizontal centre and top row.
+  function rasterIcon(el) {
+    const art = ICONS[el.icon] || ICONS.heart;
+    const k = el.scale || 1;
+    const rows = iconRows(art, el.repeat, el.variant).flatMap(r => {
+      const wide = [...r].map(ch => ch.repeat(k)).join('');
+      return Array(k).fill(wide);
+    });
+    const w = rows[0].length;
+    return { w, h: rows.length, ox: -Math.floor(w / 2), oy: 0, rows };
+  }
+
+  function raster(el) {
+    const ready = el.type === 'text' ? fontReady(FONTS[el.font] || FONTS.pixel) : true;
+    const key = JSON.stringify([el.type, el.text, el.font, el.size, el.weight, el.spacing, el.icon, el.scale, el.repeat, el.variant, ready]);
+    let r = rasterCache.get(key);
+    if (!r) {
+      r = el.type === 'text' ? rasterText(el) : rasterIcon(el);
+      if (rasterCache.size > 300) rasterCache.clear();
+      rasterCache.set(key, r);
+    }
+    return r;
+  }
+
+  const box = el => {
+    const r = raster(el);
+    return { x: el.x + r.ox, y: el.y + r.oy, w: r.w, h: r.h, r };
+  };
+
+  // ---------------------------------------------------------------------------
+  // the whole design as a grid of floss codes (null = bare fabric)
+  // ---------------------------------------------------------------------------
+  // vine borders: a stem that runs along each side (d = stitches in from the edge),
+  // leaves in a second colour, and a little motif in each corner
+  const VINES = {
+    vine: { t: 5, stem: [2, 1, 0, 0, 0, 1, 2, 3, 4, 4, 4, 3], leaves: [[3, 2], [4, 1], [9, 2], [10, 3]],
+            corner: ['.aaa.', 'a...a', 'a.b.a', 'a...a', '.aaa.'] },
+    leafy: { t: 3, stem: [1, 1, 1, 1], leaves: [[1, 0], [3, 2]],
+             corner: ['.a.', 'aba', '.a.'] },
+  };
+  const thickness = style => VINES[style] ? VINES[style].t : ({ none: 0, line: 1, dashed: 1, dotted: 1, double: 3 })[style] || 0;
+  const leafColor = () => state.border.color2 || '702';
+
+  function drawVine(g, v) {
+    const W = state.w, H = state.h, T = v.t;
+    if (W < 2 * T + 1 || H < 2 * T + 1) return;
+    const col = { a: state.border.color, b: leafColor() };
+    // sides are mirrored about their middle so the pattern is symmetric
+    const side = (n, len, d) => {
+      const m = Math.min(n, len - 1 - n) % v.stem.length;
+      if (v.stem[m] === d) return 'a';
+      return v.leaves.some(([lm, ld]) => lm === m && ld === d) ? 'b' : '.';
+    };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const cx = Math.min(x, W - 1 - x), cy = Math.min(y, H - 1 - y);
+      let ch = '.';
+      if (cx < T && cy < T) ch = v.corner[cy][cx];
+      else if (cy < T) ch = side(x - T, W - 2 * T, cy);
+      else if (cx < T) ch = side(y - T, H - 2 * T, cx);
+      if (ch !== '.') g[y * W + x] = col[ch];
+    }
+  }
+
+  function drawBorder(g) {
+    const { style, color } = state.border;
+    const W = state.w, H = state.h;
+    const ring = (i, test) => {
+      const x0 = i, y0 = i, x1 = W - 1 - i, y1 = H - 1 - i;
+      if (x1 < x0 || y1 < y0) return;
+      for (let x = x0; x <= x1; x++) {
+        if (test(x - x0)) { g[y0 * W + x] = color; g[y1 * W + x] = color; }
+      }
+      for (let y = y0; y <= y1; y++) {
+        if (test(y - y0)) { g[y * W + x0] = color; g[y * W + x1] = color; }
+      }
+    };
+    if (style === 'line') ring(0, () => true);
+    if (style === 'double') { ring(0, () => true); ring(2, () => true); }
+    if (style === 'dashed') ring(0, n => n % 3 !== 2);
+    if (style === 'dotted') ring(0, n => n % 2 === 0);
+    if (VINES[style]) drawVine(g, VINES[style]);
+  }
+
+  function composeBase(withBorder = true) {
+    const W = state.w, H = state.h;
+    const g = new Array(W * H).fill(null);
+    if (withBorder) drawBorder(g);
+    for (const el of state.els) {
+      const b = box(el);
+      for (let y = 0; y < b.h; y++) {
+        const gy = b.y + y;
+        if (gy < 0 || gy >= H) continue;
+        const row = b.r.rows[y];
+        for (let x = 0; x < b.w; x++) {
+          const ch = row[x];
+          const gx = b.x + x;
+          if (ch === '.' || gx < 0 || gx >= W) continue;
+          g[gy * W + gx] = el.colors[ch] || el.colors.a || '310';
+        }
+      }
+    }
+    return g;
+  }
+
+  function compose() {
+    const W = state.w, H = state.h;
+    const g = composeBase();
+    for (const k in state.paint) {
+      const [x, y] = k.split(',').map(Number);
+      if (x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = state.paint[k];
+    }
+    return g;
+  }
+
+  // ---------------------------------------------------------------------------
+  // drawing
+  // ---------------------------------------------------------------------------
+  const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const shade = (h, f) => 'rgb(' + hexRGB(h).map(v => Math.round(v * f)).join(',') + ')';
+  const light = h => { const [r, g, b] = hexRGB(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55; };
+
+  function usedCodes(g) {
+    const n = {};
+    for (const c of g) if (c) n[c] = (n[c] || 0) + 1;
+    return Object.keys(n).sort((a, b) => floss(a).i - floss(b).i).map(c => ({ ...floss(c), n: n[c] }));
+  }
+
+  function drawSymbol(c, i, cx, cy, s, color) {
+    const r = s * 0.3;
+    c.fillStyle = c.strokeStyle = color;
+    c.lineWidth = Math.max(1, s * 0.1);
+    c.beginPath();
+    switch (i) {
+      case 0: c.arc(cx, cy, r, 0, 7); c.fill(); return;
+      case 1: c.fillRect(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7); return;
+      case 2: c.moveTo(cx, cy - r); c.lineTo(cx + r, cy + r * 0.8); c.lineTo(cx - r, cy + r * 0.8); c.closePath(); c.fill(); return;
+      case 3: c.moveTo(cx, cy - r); c.lineTo(cx + r, cy); c.lineTo(cx, cy + r); c.lineTo(cx - r, cy); c.closePath(); c.fill(); return;
+      case 4: c.moveTo(cx - r, cy); c.lineTo(cx + r, cy); c.moveTo(cx, cy - r); c.lineTo(cx, cy + r); c.stroke(); return;
+      case 5: c.moveTo(cx - r, cy - r); c.lineTo(cx + r, cy + r); c.moveTo(cx + r, cy - r); c.lineTo(cx - r, cy + r); c.stroke(); return;
+      case 6: c.arc(cx, cy, r * 0.85, 0, 7); c.stroke(); return;
+      case 7: c.strokeRect(cx - r * 0.8, cy - r * 0.8, r * 1.6, r * 1.6); return;
+      case 8: c.moveTo(cx, cy - r); c.lineTo(cx + r, cy + r * 0.8); c.lineTo(cx - r, cy + r * 0.8); c.closePath(); c.stroke(); return;
+      case 9: c.moveTo(cx, cy - r); c.lineTo(cx + r, cy); c.lineTo(cx, cy + r); c.lineTo(cx - r, cy); c.closePath(); c.stroke(); return;
+      case 10: c.arc(cx, cy, r * 0.85, 0, 7); c.stroke(); c.beginPath(); c.arc(cx, cy, r * 0.85, Math.PI / 2, Math.PI * 1.5); c.fill(); return;
+      case 11: c.moveTo(cx - r, cy + r * 0.8); c.lineTo(cx + r, cy + r * 0.8); c.lineTo(cx, cy - r); c.closePath(); c.stroke(); c.beginPath(); c.arc(cx, cy + r * 0.2, r * 0.25, 0, 7); c.fill(); return;
+      default:
+        c.font = `600 ${Math.round(s * 0.62)}px "IBM Plex Mono", monospace`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(String.fromCharCode(65 + ((i - 12) % 26)), cx, cy + s * 0.04);
+    }
+  }
+
+  function drawStitches(c, g, s, W, H) {
+    const fab = (FABRICS[state.fabric] || FABRICS.white)[1];
+    c.fillStyle = fab;
+    c.fillRect(0, 0, W * s, H * s);
+    if (s >= 5) {
+      c.fillStyle = state.fabric === 'black' ? 'rgba(255,255,255,0.13)' : 'rgba(60,45,20,0.16)';
+      const d = Math.max(1, s * 0.16);
+      for (let y = 0; y <= H; y++) for (let x = 0; x <= W; x++) c.fillRect(x * s - d / 2, y * s - d / 2, d, d);
+    }
+    const p = s * 0.17;
+    c.lineCap = 'round';
+    c.lineWidth = Math.max(1, s * 0.3);
+    const byColor = {};
+    g.forEach((code, i) => { if (code) (byColor[code] ||= []).push(i); });
+    for (const code in byColor) {
+      const hex = floss(code).hex;
+      const legs = (dir, color) => {
+        c.strokeStyle = color;
+        c.beginPath();
+        for (const i of byColor[code]) {
+          const x = (i % W) * s, y = Math.floor(i / W) * s;
+          if (dir) { c.moveTo(x + p, y + s - p); c.lineTo(x + s - p, y + p); }
+          else { c.moveTo(x + p, y + p); c.lineTo(x + s - p, y + s - p); }
+        }
+        c.stroke();
+      };
+      legs(1, shade(hex, 0.82));   // bottom leg  /
+      legs(0, hex);                // top leg     \
+    }
+  }
+
+  function drawChart(c, g, s, W, H, used) {
+    const sym = {};
+    used.forEach((u, i) => { sym[u.code] = i; });
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, W * s, H * s);
+    g.forEach((code, i) => {
+      if (!code) return;
+      const x = (i % W) * s, y = Math.floor(i / W) * s;
+      const hex = floss(code).hex;
+      c.fillStyle = hex;
+      c.fillRect(x, y, s, s);
+      if (s >= 7) drawSymbol(c, sym[code], x + s / 2, y + s / 2, s, light(hex) ? '#222' : '#fff');
+    });
+    const line = (x0, y0, x1, y1) => { c.moveTo(x0, y0); c.lineTo(x1, y1); };
+    for (const major of [false, true]) {
+      c.beginPath();
+      c.strokeStyle = major ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.16)';
+      c.lineWidth = major ? Math.max(1, s * 0.09) : 1;
+      for (let x = 0; x <= W; x++) if ((x % 10 === 0 || x === W) === major) line(x * s + 0.5, 0, x * s + 0.5, H * s);
+      for (let y = 0; y <= H; y++) if ((y % 10 === 0 || y === H) === major) line(0, y * s + 0.5, W * s, y * s + 0.5);
+      c.stroke();
+    }
+  }
+
+  let cell = 10;
+  let lastGrid = null;
+  let magnet = true;
+  let marquee = null;  // { x0, y0, x1, y1, base } while dragging a box to pick several things
+  let guides = null;   // { v, h } while a dragged thing is snapped to the middle
+  try { magnet = localStorage.getItem('crossstitch-magnet') !== 'off'; } catch (e) {}
+
+  function render() {
+    const W = state.w, H = state.h;
+    const g = compose();
+    lastGrid = g;
+    const room = Math.max(200, $('#board').clientWidth - 4);
+    cell = Math.max(4, Math.min(22, Math.floor(room / W)));
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W * cell + 'px';
+    cv.style.height = H * cell + 'px';
+    cv.width = Math.round(W * cell * dpr);
+    cv.height = Math.round(H * cell * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const used = usedCodes(g);
+    if (view === 'chart') drawChart(ctx, g, cell, W, H, used);
+    else drawStitches(ctx, g, cell, W, H);
+
+    const els = picked();
+    const pick = getComputedStyle(document.documentElement).getPropertyValue('--pick').trim() || '#007062';
+    if (els.length && tool === 'move') {
+      ctx.save();
+      ctx.strokeStyle = pick;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      for (const el of els) {
+        const eb = box(el);
+        ctx.strokeRect(eb.x * cell - 2, eb.y * cell - 2, eb.w * cell + 4, eb.h * cell + 4);
+      }
+      const b = groupBox(els);
+      if (guides && (guides.v || guides.h)) {
+        ctx.strokeStyle = '#e0457b';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        if (guides.v) { const gx = (b.x + b.w / 2) * cell; ctx.moveTo(gx, 0); ctx.lineTo(gx, H * cell); }
+        if (guides.h) { const gy = (b.y + b.h / 2) * cell; ctx.moveTo(0, gy); ctx.lineTo(W * cell, gy); }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (marquee) {
+      const m = marqueeRect();
+      ctx.save();
+      ctx.strokeStyle = pick;
+      ctx.fillStyle = pick;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(m.x0 * cell, m.y0 * cell, (m.x1 - m.x0 + 1) * cell, (m.y1 - m.y0 + 1) * cell);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(m.x0 * cell, m.y0 * cell, (m.x1 - m.x0 + 1) * cell, (m.y1 - m.y0 + 1) * cell);
+      ctx.restore();
+    }
+    paintInfo(used);
+    paintKey(used);
+  }
+
+  function paintInfo(used) {
+    const W = state.w, H = state.h, n = state.count;
+    const inW = W / n, inH = H / n;
+    const total = used.reduce((a, u) => a + u.n, 0);
+    $('#info').textContent = `${W} × ${H} stitches · ${inW.toFixed(1)} × ${inH.toFixed(1)} in ` +
+      `(${(inW * 2.54).toFixed(1)} × ${(inH * 2.54).toFixed(1)} cm) on ${n}-count · ${total} stitches`;
+  }
+
+  const symbolImage = (u, i, size = 36) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const x = c.getContext('2d');
+    x.fillStyle = u.hex;
+    x.fillRect(0, 0, size, size);
+    drawSymbol(x, i, size / 2, size / 2, size, light(u.hex) ? '#222' : '#fff');
+    x.strokeStyle = 'rgba(0,0,0,0.25)';
+    x.strokeRect(0.5, 0.5, size - 1, size - 1);
+    return c.toDataURL();
+  };
+
+  function keyHTML(used) {
+    if (!used.length) return '<tr><td colspan="4" class="n" style="text-align:left">nothing stitched yet</td></tr>';
+    return used.map((u, i) =>
+      `<tr><td><img src="${symbolImage(u, i)}" alt=""></td><td>DMC ${u.code}</td><td>${u.name}</td><td class="n">${u.n} st</td></tr>`
+    ).join('');
+  }
+
+  let lastKey = '';
+  function paintKey(used) {
+    const sig = used.map(u => u.code + ':' + u.n).join(' ');
+    if (sig === lastKey) return;
+    lastKey = sig;
+    $('#key').innerHTML = keyHTML(used);
+  }
+
+  // ---------------------------------------------------------------------------
+  // saving + undo
+  // ---------------------------------------------------------------------------
+  const undoStack = [];
+  let saved = '';
+  let settleTimer = null;
+  const snapshot = () => JSON.stringify(state);
+
+  function record() {
+    clearTimeout(settleTimer);
+    const now = snapshot();
+    if (now === saved) return;
+    if (saved) undoStack.push(saved);
+    if (undoStack.length > 100) undoStack.shift();
+    saved = now;
+    try { localStorage.setItem(STORE, now); } catch (e) {}
+    $('#undo').disabled = !undoStack.length;
+  }
+
+  // soft = a burst of small edits (typing, sliders) that should undo as one
+  function changed(soft) {
+    render();
+    clearTimeout(settleTimer);
+    if (soft) settleTimer = setTimeout(record, 600);
+    else record();
+  }
+
+  function undo() {
+    record();
+    const prev = undoStack.pop();
+    $('#undo').disabled = !undoStack.length;
+    if (!prev) return;
+    saved = prev;
+    state = JSON.parse(prev);
+    try { localStorage.setItem(STORE, prev); } catch (e) {}
+    sel = sel.filter(id => state.els.some(e => e.id === id));
+    syncControls();
+    buildEditor();
+    render();
+  }
+
+  // ---------------------------------------------------------------------------
+  // making things
+  // ---------------------------------------------------------------------------
+  function snapSize(el) {
+    const f = FONTS[el.font];
+    if (f && f.native) el.size = Math.max(f.native, Math.round(el.size / f.native) * f.native);
+    else if (f && f.min) el.size = Math.max(f.min, el.size);
+  }
+
+  function makeEl(spec) {
+    if (spec.icon) {
+      const el = { id: uid(), type: 'icon', icon: spec.icon, scale: spec.scale || 1, colors: { ...ICONS[spec.icon].colors, ...(spec.color ? { a: spec.color } : {}), ...(spec.colors || {}) }, x: 0, y: 0 };
+      if (ICONS[spec.icon].band) el.repeat = spec.repeat || 8;
+      if (spec.variant) el.variant = spec.variant;
+      return el;
+    }
+    const el = { id: uid(), type: 'text', text: spec.text, font: spec.font || 'rounded', size: spec.size || 7, weight: spec.weight || 'regular', spacing: spec.spacing || 0, colors: { a: spec.color || '310' }, x: 0, y: 0 };
+    snapSize(el);
+    return el;
+  }
+
+  // stretch a band to the longest it can be without going past `width`
+  function fillTo(el, width) {
+    el.repeat = 1;
+    while (el.repeat < 200 && raster({ ...el, repeat: el.repeat + 1 }).w <= width) el.repeat++;
+  }
+
+  // put an element so its box starts at (left, top)
+  function place(el, left, top) {
+    const r = raster(el);
+    el.x = left - r.ox;
+    el.y = top - r.oy;
+  }
+
+  // the box around several things at once
+  function groupBox(els) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const el of els) {
+      const b = box(el);
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h);
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+
+  function centerGroup(els, axis) {
+    const b = groupBox(els);
+    const d = axis === 'x' ? Math.floor((state.w - b.w) / 2) - b.x : Math.floor((state.h - b.h) / 2) - b.y;
+    for (const el of els) el[axis] += d;
+  }
+
+  async function applyIdea(key) {
+    const t = IDEAS[key];
+    if (!t) return;
+    const fonts = new Set(t.rows.flat().filter(s => s.text).map(s => FONTS[s.font]));
+    await Promise.all([...fonts].map(loadFont));
+    const gap = t.gap || 3;
+    const measure = row => {
+      row.rs = row.els.map(raster);
+      row.w = row.rs.reduce((a, r) => a + r.w, 0) + gap * (row.els.length - 1);
+      row.h = Math.max(...row.rs.map(r => r.h));
+      return row;
+    };
+    const rows = t.rows.map(row => measure({ els: row.map(makeEl), fill: row.some(s => s.fill) }));
+    const fixed = rows.filter(r => !r.fill);
+    const cw = Math.max(...(fixed.length ? fixed : rows).map(r => r.w));
+    for (const row of rows.filter(r => r.fill)) {
+      row.els.forEach(el => { if (ICONS[el.icon] && ICONS[el.icon].band) fillTo(el, cw); });
+      measure(row);
+    }
+    const ch = rows.reduce((a, r) => a + r.h, 0) + gap * (rows.length - 1);
+    const border = t.border || 'none';
+    const pad = thickness(border) + (t.margin || 4);
+    // some ideas ask for a bigger piece of fabric than the words need; the words sit in the middle
+    const W = Math.max(cw + pad * 2, t.w || 0), H = Math.max(ch + pad * 2, t.h || 0);
+    const ox = Math.floor((W - cw - pad * 2) / 2), oy = Math.floor((H - ch - pad * 2) / 2);
+    state = {
+      w: W, h: H, count: state ? state.count : 14,
+      fabric: t.fabric || 'white', border: { style: border, color: t.bcolor || '310', color2: t.bcolor2 || '702' },
+      pencil: state ? state.pencil : '310', els: [], paint: {},
+    };
+    // corner pieces, tucked into the corners they're flipped for
+    if (t.corners) for (const v of t.corners.at) {
+      const el = makeEl({ icon: t.corners.icon, variant: v });
+      const r = raster(el), inset = thickness(border) + 3;
+      place(el, v.includes('↗') || v.includes('↘') ? W - inset - r.w : inset, v.includes('↙') || v.includes('↘') ? H - inset - r.h : inset);
+      state.els.push(el);
+    }
+    let top = pad + oy;
+    for (const row of rows) {
+      let left = pad + ox + Math.floor((cw - row.w) / 2);
+      row.els.forEach((el, i) => {
+        const r = row.rs[i];
+        place(el, left, top + Math.floor((row.h - r.h) / 2));
+        left += r.w + gap;
+        state.els.push(el);
+      });
+      top += row.h + gap;
+    }
+    sel = [];
+    syncControls();
+    buildEditor();
+    changed();
+  }
+
+  function fit() {
+    const g = composeBase(false);
+    const W = state.w, H = state.h;
+    for (const k in state.paint) {
+      const [x, y] = k.split(',').map(Number);
+      if (state.paint[k] && x >= 0 && y >= 0 && x < W && y < H) g[y * W + x] = state.paint[k];
+    }
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    g.forEach((c, i) => {
+      if (!c) return;
+      const x = i % W, y = Math.floor(i / W);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    });
+    if (x1 < 0) return;
+    const pad = thickness(state.border.style) + 4;
+    shiftAll(pad - x0, pad - y0);
+    state.w = x1 - x0 + 1 + pad * 2;
+    state.h = y1 - y0 + 1 + pad * 2;
+    syncControls();
+    changed();
+  }
+
+  function shiftAll(dx, dy) {
+    for (const el of state.els) { el.x += dx; el.y += dy; }
+    const p = {};
+    for (const k in state.paint) {
+      const [x, y] = k.split(',').map(Number);
+      p[(x + dx) + ',' + (y + dy)] = state.paint[k];
+    }
+    state.paint = p;
+  }
+
+  function resize(w, h) {
+    w = Math.max(8, Math.min(300, Math.round(w) || state.w));
+    h = Math.max(8, Math.min(300, Math.round(h) || state.h));
+    shiftAll(Math.floor((w - state.w) / 2), Math.floor((h - state.h) / 2));
+    state.w = w;
+    state.h = h;
+    syncControls();
+    changed();
+  }
+
+  // ---------------------------------------------------------------------------
+  // controls
+  // ---------------------------------------------------------------------------
+  const ideas = $('#ideas');
+  for (const [k, t] of Object.entries(IDEAS)) ideas.add(new Option(t.label, k));
+  ideas.addEventListener('change', () => {
+    const k = ideas.value;
+    ideas.value = '';
+    applyIdea(k);
+  });
+
+  const fabricSel = $('#fabric');
+  for (const [k, [label]] of Object.entries(FABRICS)) fabricSel.add(new Option(label, k));
+
+  function syncControls() {
+    $('#w').value = state.w;
+    $('#h').value = state.h;
+    $('#count').value = state.count;
+    fabricSel.value = state.fabric;
+    $('#border').value = state.border.style;
+    $('[data-target="border"]').hidden = state.border.style === 'none';
+    $('[data-target="border2"]').hidden = !VINES[state.border.style];
+    paintSlots();
+  }
+
+  $('#w').addEventListener('change', e => resize(+e.target.value, state.h));
+  $('#h').addEventListener('change', e => resize(state.w, +e.target.value));
+  $('#fit').addEventListener('click', fit);
+  $('#count').addEventListener('change', e => { state.count = +e.target.value; changed(); });
+  fabricSel.addEventListener('change', e => { state.fabric = e.target.value; changed(); });
+  $('#border').addEventListener('change', e => { state.border.style = e.target.value; syncControls(); changed(); });
+
+  $('#tools').addEventListener('click', e => {
+    const b = e.target.closest('[data-tool]');
+    if (!b) return;
+    tool = b.dataset.tool;
+    for (const x of $('#tools').children) x.classList.toggle('on', x === b);
+    cv.style.cursor = tool === 'move' ? 'default' : 'crosshair';
+    render();
+  });
+
+  $('#views').addEventListener('click', e => {
+    const b = e.target.closest('[data-view]');
+    if (!b) return;
+    view = b.dataset.view;
+    for (const x of $('#views').children) x.classList.toggle('on', x === b);
+    render();
+  });
+
+  $('#undo').addEventListener('click', undo);
+
+  const magnetBtn = $('#magnet');
+  const showMagnet = () => {
+    magnetBtn.classList.toggle('on', magnet);
+    magnetBtn.setAttribute('aria-pressed', magnet);
+  };
+  magnetBtn.addEventListener('click', () => {
+    magnet = !magnet;
+    try { localStorage.setItem('crossstitch-magnet', magnet ? 'on' : 'off'); } catch (e) {}
+    showMagnet();
+  });
+  showMagnet();
+
+  function useMove() {
+    if (tool === 'move') return;
+    $('#tools [data-tool="move"]').click();
+  }
+
+  $('#add-text').addEventListener('click', async () => {
+    const el = makeEl({ text: 'hello', font: 'rounded', size: 7, color: state.pencil });
+    await loadFont(FONTS[el.font]);
+    const r = raster(el);
+    place(el, Math.floor((state.w - r.w) / 2), Math.floor((state.h - r.h) / 2));
+    state.els.push(el);
+    sel = [el.id];
+    useMove();
+    buildEditor();
+    changed();
+    const t = $('#e-text');
+    if (t) { t.focus(); t.select(); }
+  });
+
+  // icon tray
+  const tray = $('#tray');
+  for (const [name, art] of Object.entries(ICONS)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.title = name;
+    b.setAttribute('aria-label', 'Add ' + name);
+    b.dataset.icon = name;
+    const c = document.createElement('canvas');
+    // a band shows one repeat, big enough to see (two repeats when a repeat is a single motif)
+    const rows = iconRows(art, art.preview || 1);
+    const w = rows[0].length, h = rows.length;
+    // wide pieces get a wider button so they stay big enough to see
+    const k = w > 14
+      ? Math.max(1, Math.min(Math.floor(34 / h), Math.floor(96 / w)))
+      : Math.max(1, Math.floor((art.band ? 34 : 28) / Math.max(w, h)));
+    c.width = w * k; c.height = h * k;
+    const x = c.getContext('2d');
+    rows.forEach((row, yy) => [...row].forEach((ch, xx) => {
+      if (ch === '.') return;
+      x.fillStyle = floss(art.colors[ch]).hex;
+      x.fillRect(xx * k, yy * k, k, k);
+    }));
+    b.appendChild(c);
+    tray.appendChild(b);
+  }
+
+  $('#add-icon').addEventListener('click', () => { tray.hidden = !tray.hidden; });
+  tray.addEventListener('click', e => {
+    const b = e.target.closest('[data-icon]');
+    if (!b) return;
+    const el = makeEl({ icon: b.dataset.icon });
+    if (el.repeat) fillTo(el, state.w - 2 * (thickness(state.border.style) + 4));
+    const r = raster(el);
+    place(el, Math.floor((state.w - r.w) / 2), Math.floor((state.h - r.h) / 2));
+    state.els.push(el);
+    sel = [el.id];
+    useMove();
+    buildEditor();
+    changed();
+  });
+
+  // ---------------------------------------------------------------------------
+  // colour slots + palette
+  // ---------------------------------------------------------------------------
+  const palette = $('#palette');
+  let slotTarget = null;
+
+  function slotCode(target) {
+    if (target === 'border') return state.border.color;
+    if (target === 'border2') return leafColor();
+    if (target === 'pencil') return state.pencil;
+    if (target === 'grp:*') return groupColors()[0] || '310';
+    if (target.startsWith('grp:')) return target.slice(4);
+    const el = selected();
+    if (el && target.startsWith('el:')) return el.colors[target.slice(3)];
+    return '310';
+  }
+
+  // every colour used by the picked things, most stitches first
+  function groupColors() {
+    const n = {};
+    for (const el of picked()) {
+      const r = raster(el);
+      for (const row of r.rows) for (const ch of row) {
+        if (ch !== '.' && el.colors[ch]) n[el.colors[ch]] = (n[el.colors[ch]] || 0) + 1;
+      }
+    }
+    return Object.keys(n).sort((a, b) => n[b] - n[a]);
+  }
+
+  function setSlot(target, code) {
+    if (target === 'border') state.border.color = code;
+    else if (target === 'border2') state.border.color2 = code;
+    else if (target === 'pencil') state.pencil = code;
+    else if (target.startsWith('grp:')) {
+      // '*' turns everything one colour; otherwise swap one colour for another
+      const from = target.slice(4);
+      for (const el of picked()) {
+        for (const ch in el.colors) if (from === '*' || el.colors[ch] === from) el.colors[ch] = code;
+      }
+      buildEditor();
+    } else {
+      const el = selected();
+      if (el) el.colors[target.slice(3)] = code;
+    }
+    paintSlots();
+    changed();
+  }
+
+  function paintSlots() {
+    document.querySelectorAll('.slot').forEach(s => {
+      const f = floss(slotCode(s.dataset.target));
+      s.style.background = f.hex;
+      s.title = `DMC ${f.code} ${f.name}`;
+    });
+  }
+
+  palette.innerHTML = DMC.map(([code, name, hex]) =>
+    `<button type="button" data-code="${code}" style="background:${hex}" title="DMC ${code} ${name}" aria-label="DMC ${code} ${name}"></button>`
+  ).join('') + '<div class="name"></div>';
+
+  function openPalette(slot) {
+    slotTarget = slot.dataset.target;
+    const cur = slotCode(slotTarget);
+    palette.querySelectorAll('[data-code]').forEach(b => b.classList.toggle('on', b.dataset.code === cur));
+    palette.querySelector('.name').textContent = `DMC ${cur} ${floss(cur).name}`;
+    palette.hidden = false;
+    const r = slot.getBoundingClientRect();
+    const pw = palette.offsetWidth, ph = palette.offsetHeight;
+    let left = Math.min(window.innerWidth - pw - 8, Math.max(8, r.left + r.width / 2 - pw / 2));
+    let top = r.bottom + 8;
+    if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+    palette.style.left = left + 'px';
+    palette.style.top = top + 'px';
+  }
+
+  document.addEventListener('click', e => {
+    const slot = e.target.closest('.slot');
+    if (slot) { palette.hidden || slotTarget !== slot.dataset.target ? openPalette(slot) : (palette.hidden = true); return; }
+    const sw = e.target.closest('#palette [data-code]');
+    if (sw) { setSlot(slotTarget, sw.dataset.code); palette.hidden = true; return; }
+    if (!e.target.closest('#palette')) palette.hidden = true;
+  });
+
+  palette.addEventListener('pointerover', e => {
+    const sw = e.target.closest('[data-code]');
+    if (sw) palette.querySelector('.name').textContent = sw.title;
+  });
+
+  // ---------------------------------------------------------------------------
+  // editor for the selected thing
+  // ---------------------------------------------------------------------------
+  const editor = $('#editor');
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  function buildEditor() {
+    const many = picked();
+    const el = selected();
+    if (!many.length) {
+      editor.innerHTML = '<p class="hint">tap something on the fabric to change it, or drag across a few to pick them together</p>';
+      return;
+    }
+    const common = `
+      <div class="row">
+        <button class="b" type="button" data-act="center" title="Centre side to side">center ↔</button>
+        <button class="b" type="button" data-act="middle" title="Centre top to bottom">center ↕</button>
+        <button class="b" type="button" data-act="copy">copy</button>
+        <button class="b" type="button" data-act="delete">delete</button>
+      </div>`;
+    if (!el) {
+      const cols = groupColors();
+      editor.innerHTML = `<p class="hint">${many.length} things picked · drag any of them to move them together</p>
+        <div class="row">
+          <span class="lbl">colours</span>
+          ${cols.map(c => `<button class="slot" type="button" data-target="grp:${c}" aria-label="Change this colour on everything picked"></button>`).join('')}
+          ${cols.length > 1 ? `<span class="lbl">&nbsp;all one colour</span><button class="slot" type="button" data-target="grp:*" aria-label="Make everything picked one colour"></button>` : ''}
+        </div>` + common;
+    } else if (el.type === 'text') {
+      const f = FONTS[el.font] || FONTS.pixel;
+      editor.innerHTML = `
+        <textarea id="e-text" rows="2" spellcheck="false" aria-label="Words">${esc(el.text)}</textarea>
+        <div class="fonts" role="group" aria-label="Font">
+          ${Object.entries(FONTS).map(([k, ff]) =>
+            `<button type="button" data-font="${k}" class="${k === el.font ? 'on' : ''}" style="font-family:'${ff.family}';font-weight:${ff.weight}">${k}</button>`).join('')}
+        </div>
+        <div class="row">
+          <label class="lbl">size <input id="e-size" type="range" min="${f.native || f.min || 4}" max="40" step="${f.native || 1}" value="${el.size}"> <span id="e-size-n">${el.size}</span></label>
+          <div class="seg" role="group" aria-label="Thickness">
+            ${['thin', 'regular', 'bold'].map(w => `<button type="button" data-weight="${w}" class="${w === el.weight ? 'on' : ''}">${w}</button>`).join('')}
+          </div>
+          <label class="lbl">spacing <input id="e-spacing" type="range" min="0" max="4" step="1" value="${el.spacing || 0}"></label>
+          <button class="slot" type="button" data-target="el:a" aria-label="Thread colour"></button>
+        </div>` + common;
+    } else {
+      const art = ICONS[el.icon];
+      editor.innerHTML = `
+        <div class="row">
+          <span class="lbl">${el.icon}</span>
+          <div class="seg" role="group" aria-label="Size">
+            ${[1, 2, 3].map(k => `<button type="button" data-scale="${k}" class="${k === el.scale ? 'on' : ''}">${k}×</button>`).join('')}
+          </div>
+          ${art.variants ? `<div class="seg" role="group" aria-label="Style">
+            ${Object.keys(art.variants).map((v, i) => `<button type="button" data-variant="${v}" class="${(el.variant || Object.keys(art.variants)[0]) === v ? 'on' : ''}">${v}</button>`).join('')}
+          </div>` : ''}
+          ${el.repeat ? `<label class="lbl">length <input id="e-repeat" type="range" min="1" max="60" step="1" value="${el.repeat}"></label>` : ''}
+          ${Object.keys(el.colors).map(ch => `<button class="slot" type="button" data-target="el:${ch}" aria-label="Thread colour"></button>`).join('')}
+        </div>` + common;
+    }
+    paintSlots();
+  }
+
+  editor.addEventListener('input', e => {
+    const el = selected();
+    if (!el) return;
+    if (e.target.id === 'e-text') { el.text = e.target.value; changed(true); }
+    if (e.target.id === 'e-size') { el.size = +e.target.value; $('#e-size-n').textContent = el.size; changed(true); }
+    if (e.target.id === 'e-spacing') { el.spacing = +e.target.value; changed(true); }
+    if (e.target.id === 'e-repeat') { el.repeat = +e.target.value; changed(true); }
+  });
+
+  editor.addEventListener('click', e => {
+    const els = picked();
+    const el = selected();
+    if (!els.length) return;
+    const fb = el && e.target.closest('[data-font]');
+    if (fb) {
+      el.font = fb.dataset.font;
+      snapSize(el);
+      const f = FONTS[el.font];
+      editor.querySelectorAll('[data-font]').forEach(b => b.classList.toggle('on', b === fb));
+      const sz = $('#e-size');
+      sz.min = f.native || f.min || 4;
+      sz.step = f.native || 1;
+      sz.value = el.size;
+      $('#e-size-n').textContent = el.size;
+      changed();
+      loadFont(f).then(() => render());
+      return;
+    }
+    const wb = el && e.target.closest('[data-weight]');
+    if (wb) {
+      el.weight = wb.dataset.weight;
+      editor.querySelectorAll('[data-weight]').forEach(b => b.classList.toggle('on', b === wb));
+      changed();
+      return;
+    }
+    const sb = el && e.target.closest('[data-scale]');
+    if (sb) {
+      el.scale = +sb.dataset.scale;
+      editor.querySelectorAll('[data-scale]').forEach(b => b.classList.toggle('on', b === sb));
+      changed();
+      return;
+    }
+    const vb = el && e.target.closest('[data-variant]');
+    if (vb) {
+      // keep it sitting on the same spot when it changes size
+      const before = box(el);
+      el.variant = vb.dataset.variant;
+      if (!el.repeat) el.y += Math.round((before.h - box(el).h) / 2);
+      editor.querySelectorAll('[data-variant]').forEach(b => b.classList.toggle('on', b === vb));
+      changed();
+      return;
+    }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'center') { centerGroup(els, 'x'); changed(); }
+    if (act.dataset.act === 'middle') { centerGroup(els, 'y'); changed(); }
+    if (act.dataset.act === 'copy') {
+      const down = groupBox(els).h + 2;
+      sel = els.map(src => {
+        const c = JSON.parse(JSON.stringify(src));
+        c.id = uid();
+        c.y += down;
+        state.els.push(c);
+        return c.id;
+      });
+      buildEditor();
+      changed();
+    }
+    if (act.dataset.act === 'delete') removeSelected();
+  });
+
+  function removeSelected() {
+    state.els = state.els.filter(x => !sel.includes(x.id));
+    sel = [];
+    buildEditor();
+    changed();
+  }
+
+  // ---------------------------------------------------------------------------
+  // the fabric: pick up and drag, or draw stitch by stitch
+  // ---------------------------------------------------------------------------
+  let drag = null;
+  let painting = null;
+
+  const cellAt = e => {
+    const r = cv.getBoundingClientRect();
+    return [Math.floor((e.clientX - r.left) / cell), Math.floor((e.clientY - r.top) / cell)];
+  };
+
+  function hit(x, y) {
+    for (let i = state.els.length - 1; i >= 0; i--) {
+      const b = box(state.els[i]);
+      if (x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h) return state.els[i];
+    }
+    return null;
+  }
+
+  function paintCell(x, y) {
+    if (x < 0 || y < 0 || x >= state.w || y >= state.h) return;
+    const k = x + ',' + y;
+    if (tool === 'pencil') state.paint[k] = state.pencil;
+    else if (painting.base[y * state.w + x]) state.paint[k] = null;  // hide a stitch underneath
+    else delete state.paint[k];
+  }
+
+  function paintLine(x0, y0, x1, y1) {
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      paintCell(x0, y0);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const [x, y] = cellAt(e);
+    cv.setPointerCapture(e.pointerId);
+    if (tool === 'move') {
+      const el = hit(x, y);
+      if (el && e.shiftKey) {
+        // shift-click adds or removes one thing
+        sel = sel.includes(el.id) ? sel.filter(id => id !== el.id) : [...sel, el.id];
+        buildEditor();
+        render();
+        return;
+      }
+      if (el) {
+        if (!sel.includes(el.id)) { sel = [el.id]; buildEditor(); }
+        const els = picked();
+        drag = { els, starts: els.map(d => [d.x, d.y]), box: groupBox(els), sx: x, sy: y, dx: 0, dy: 0 };
+        cv.style.cursor = 'grabbing';
+      } else {
+        // empty fabric: drag out a box to pick several things
+        marquee = { x0: x, y0: y, x1: x, y1: y, base: e.shiftKey ? [...sel] : [] };
+        if (!e.shiftKey && sel.length) { sel = []; buildEditor(); }
+      }
+      render();
+    } else {
+      painting = { x, y, base: composeBase() };
+      paintCell(x, y);
+      render();
+    }
+  });
+
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = cellAt(e);
+    if (drag) {
+      let dx = x - drag.sx, dy = y - drag.sy;
+      const g = { v: false, h: false };
+      if (magnet) {
+        // pull toward the middle when within a couple of stitches of it
+        const b = drag.box;
+        const reach = Math.max(2, Math.round(12 / cell));
+        const midX = Math.floor((state.w - b.w) / 2) - b.x;
+        const midY = Math.floor((state.h - b.h) / 2) - b.y;
+        if (Math.abs(dx - midX) <= reach) { dx = midX; g.v = true; }
+        if (Math.abs(dy - midY) <= reach) { dy = midY; g.h = true; }
+      }
+      const was = guides || {};
+      guides = g;
+      if (dx !== drag.dx || dy !== drag.dy || was.v !== g.v || was.h !== g.h) {
+        drag.dx = dx;
+        drag.dy = dy;
+        drag.els.forEach((el, i) => { el.x = drag.starts[i][0] + dx; el.y = drag.starts[i][1] + dy; });
+        render();
+      }
+    } else if (marquee) {
+      if (x !== marquee.x1 || y !== marquee.y1) {
+        marquee.x1 = x;
+        marquee.y1 = y;
+        const m = marqueeRect();
+        const inside = state.els.filter(el => {
+          const b = box(el);
+          return b.w && b.x <= m.x1 && b.x + b.w - 1 >= m.x0 && b.y <= m.y1 && b.y + b.h - 1 >= m.y0;
+        }).map(el => el.id);
+        sel = [...new Set([...marquee.base, ...inside])];
+        render();
+      }
+    } else if (painting) {
+      if (x !== painting.x || y !== painting.y) {
+        paintLine(painting.x, painting.y, x, y);
+        painting.x = x; painting.y = y;
+        render();
+      }
+    } else if (tool === 'move') {
+      cv.style.cursor = hit(x, y) ? 'grab' : 'default';
+    }
+  });
+
+  function marqueeRect() {
+    return {
+      x0: Math.min(marquee.x0, marquee.x1), x1: Math.max(marquee.x0, marquee.x1),
+      y0: Math.min(marquee.y0, marquee.y1), y1: Math.max(marquee.y0, marquee.y1),
+    };
+  }
+
+  const finish = () => {
+    guides = null;
+    if (marquee) { marquee = null; buildEditor(); render(); }
+    if (drag || painting) changed();
+    if (drag) cv.style.cursor = 'grab';
+    drag = null;
+    painting = null;
+  };
+  cv.addEventListener('pointerup', finish);
+  cv.addEventListener('pointercancel', finish);
+  cv.addEventListener('lostpointercapture', finish);
+
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, select')) return;
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      sel = state.els.map(el => el.id);
+      buildEditor();
+      render();
+      return;
+    }
+    if (e.key === 'Escape') {
+      palette.hidden = true;
+      tray.hidden = true;
+      if (sel.length) { sel = []; buildEditor(); render(); }
+      return;
+    }
+    const els = picked();
+    if (!els.length) return;
+    const step = e.shiftKey ? 5 : 1;
+    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (moves[e.key]) {
+      e.preventDefault();
+      for (const el of els) { el.x += moves[e.key][0]; el.y += moves[e.key][1]; }
+      changed(true);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      removeSelected();
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // print + save
+  // ---------------------------------------------------------------------------
+  function chartImage() {
+    const W = state.w, H = state.h, s = 28, m = s * 2;
+    const g = compose();
+    const used = usedCodes(g);
+    const c = document.createElement('canvas');
+    c.width = W * s + m * 2;
+    c.height = H * s + m * 2;
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff';
+    x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#444';
+    x.font = `${Math.round(s * 0.6)}px "IBM Plex Mono", monospace`;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    for (let i = 10; i < W; i += 10) { x.fillText(i, m + i * s, m * 0.55); x.fillText(i, m + i * s, m + H * s + m * 0.45); }
+    for (let i = 10; i < H; i += 10) { x.fillText(i, m * 0.5, m + i * s); x.fillText(i, m + W * s + m * 0.5, m + i * s); }
+    // little arrows marking the middle, where most people start
+    x.beginPath();
+    const tri = (ax, ay, dx, dy) => { x.moveTo(ax, ay); x.lineTo(ax - dy * s * 0.4 - dx * s * 0.6, ay - dx * s * 0.4 - dy * s * 0.6); x.lineTo(ax + dy * s * 0.4 - dx * s * 0.6, ay + dx * s * 0.4 - dy * s * 0.6); x.closePath(); };
+    const midX = m + Math.round(W / 2) * s, midY = m + Math.round(H / 2) * s;
+    tri(midX, m - 2, 0, 1);
+    tri(m - 2, midY, 1, 0);
+    x.fill();
+    x.save();
+    x.translate(m, m);
+    drawChart(x, g, s, W, H, used);
+    x.restore();
+    return { url: c.toDataURL('image/png'), used };
+  }
+
+  function stitchImage(s = 16) {
+    const W = state.w, H = state.h;
+    const c = document.createElement('canvas');
+    c.width = W * s;
+    c.height = H * s;
+    drawStitches(c.getContext('2d'), compose(), s, W, H);
+    return c.toDataURL('image/png');
+  }
+
+  $('#print').addEventListener('click', () => {
+    const { url, used } = chartImage();
+    const W = state.w, H = state.h, n = state.count;
+    const words = state.els.filter(e => e.type === 'text').map(e => e.text.replace(/\n/g, ' ')).join(' · ');
+    $('#print-area').innerHTML = `
+      <h2>${esc(words || 'cross-stitch')}</h2>
+      <p class="meta">${W} × ${H} stitches · ${(W / n).toFixed(1)} × ${(H / n).toFixed(1)} in on ${n}-count aida · ${FABRICS[state.fabric][0]} fabric · 2 strands</p>
+      <img class="preview" src="${stitchImage()}" alt="">
+      <img class="chart" src="${url}" alt="">
+      <table class="key">${keyHTML(used)}</table>
+      <p class="meta">hellorebec.ca/cross-stitch</p>`;
+    const imgs = [...document.querySelectorAll('#print-area img')];
+    Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => window.print());
+  });
+
+  $('#save').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = view === 'chart' ? chartImage().url : stitchImage(20);
+    a.download = view === 'chart' ? 'cross-stitch-chart.png' : 'cross-stitch.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // ---------------------------------------------------------------------------
+  // start
+  // ---------------------------------------------------------------------------
+  window.addEventListener('resize', () => { clearTimeout(window.__csr); window.__csr = setTimeout(render, 100); });
+
+  // when a web font finishes arriving, redraw words that used a stand-in
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', () => { rasterCache.clear(); if (state) render(); });
+  }
+
+  function valid(s) {
+    return s && Number.isFinite(s.w) && Number.isFinite(s.h) && Array.isArray(s.els) && s.border && typeof s.paint === 'object';
+  }
+
+  async function start() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+    if (valid(s)) {
+      s.els = s.els.filter(e => (e.type === 'text' && FONTS[e.font]) || (e.type === 'icon' && ICONS[e.icon]));
+      if (!FABRICS[s.fabric]) s.fabric = 'white';
+      if (!FLOSS[s.pencil]) s.pencil = '310';
+      state = s;
+      saved = snapshot();
+      syncControls();
+      buildEditor();
+      render();
+      const fonts = new Set(s.els.filter(e => e.type === 'text').map(e => FONTS[e.font]));
+      await Promise.all([...fonts].map(loadFont));
+      rasterCache.clear();
+      render();
+    } else {
+      await applyIdea('kind');
+    }
+    $('#undo').disabled = !undoStack.length;
+  }
+
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start);
+})();
+</script>
+<script>
+// light / dark toggle, same as the blog
+(() => {
+  const root = document.documentElement;
+  const btn = document.querySelector('.theme-toggle');
+  const isDark = () => root.dataset.theme === 'dark';
+  const show = () => {
+    btn.textContent = isDark() ? '☼' : '☾';
+    btn.title = isDark() ? 'Light mode' : 'Dark mode';
+  };
+  btn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    show();
+  });
+  show();
+})();
+</script>
+</body>
+</html>
