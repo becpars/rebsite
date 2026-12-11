@@ -103,6 +103,7 @@
     .bar {
       display: flex;
       flex-wrap: wrap;
+      justify-content: center;
       align-items: center;
       gap: 0.45rem 0.6rem;
       margin-bottom: 0.7rem;
@@ -127,7 +128,26 @@
     button.b.on:hover { background: var(--text); border-color: var(--text); color: var(--bg); }
 
     .seg { display: inline-flex; }
-    #vibe button { font-size: 1.25rem; line-height: 1; padding: 0.2rem 0.55rem; }
+    #vibe button, #mode button { font-size: 1.35rem; line-height: 1; padding: 0 0.5rem; }
+    .seg button, button.b.icon { display: inline-flex; align-items: center; justify-content: center; height: 2.6rem; min-width: 2.8rem; overflow: hidden; }
+    button.b.icon { font-size: 1.35rem; padding: 0 0.5rem; line-height: 1; }
+    .ic { display: block; }
+    #clef .glyph { font-family: "Noto Music", serif; font-size: 1.25rem; line-height: 1; display: block; letter-spacing: -0.05em; }
+    #clef button { padding: 0 0.6rem; }
+    .midi-row { margin: 0 0 1rem; }
+    .pill {
+      font-family: inherit;
+      font-size: 0.9rem;
+      margin: 0;
+      padding: 0.3rem 0.9rem;
+      color: #2b2b3a;
+      background: #f1ece2;
+      border: 1px solid #ddd3c2;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill:hover { background: #e6dfd2; border-color: #ddd3c2; color: #2b2b3a; }
+    .pill.on, .pill.on:hover { background: var(--v1); border-color: transparent; color: #fff; }
     .seg button { border-radius: 0; margin-left: -1px; }
     .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
     .seg button:last-child { border-radius: 0 6px 6px 0; }
@@ -136,26 +156,31 @@
     /* ---------- the game ---------- */
     /* the metronome sits on the stage, above the clef (only when notes are moving) */
     .metro {
-      position: absolute;
-      z-index: 3;
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
+      grid-area: metro;
+      position: sticky;
+      top: 1rem;
+      text-align: center;
       font-family: "Fredoka", sans-serif;
-      color: #2b2b3a;
+      color: var(--text);
     }
 
-    .metro svg { height: 110px; width: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18)); }
+    .metro svg { width: 100%; max-width: 150px; height: auto; margin: 0 auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18)); }
     .metro .weight { cursor: grab; }
     .metro.dragging .weight { cursor: grabbing; }
     .metro.locked svg, .metro.locked .weight { cursor: not-allowed; }
     .metro.nope svg { animation: nope 0.4s ease; }
     .metro .weight:focus { outline: none; }
     .metro .weight:focus-visible .weight-body { stroke: var(--v1); stroke-width: 2.5; }
-    .tempo { font-size: 0.8rem; line-height: 1.15; background: rgba(255, 255, 255, 0.85); border-radius: 10px; padding: 0.2rem 0.5rem; margin-bottom: 4px; white-space: nowrap; }
-    .tempo b { font-size: 1.05rem; font-weight: 600; }
-    .tempo span { display: block; font-size: 0.7rem; color: #777; }
+    .tempo { font-size: 0.95rem; margin-top: 0.3rem; line-height: 1.2; }
+    .tempo b { font-size: 1.25rem; font-weight: 600; }
+    .tempo span { display: block; font-size: 0.8rem; color: var(--muted); }
     .card-buttons { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
+    .big.round { width: 3.6rem; height: 3.6rem; padding: 0; font-size: 1.6rem; display: inline-flex; align-items: center; justify-content: center; }
+    #restart-yes, #again { font-size: 2.3rem; font-weight: 600; }
+    .done.round { width: 2.6rem; height: 2.6rem; padding: 0; font-size: 1.2rem; display: inline-flex; align-items: center; justify-content: center; }
+    .done.danger { background: #e05555; }
+    .done.danger:hover { background: #c43c3c; }
+    .pick-head button { display: inline-flex; align-items: center; padding: 0.15rem 0.45rem; }
     .big.soft { background: #fff; color: var(--v3); box-shadow: 0 4px 0 var(--v2), 0 6px 18px rgba(0, 0, 0, 0.12); border: 2px solid var(--v2); }
     .big.soft:hover { background: #fff; color: var(--v3); }
 
@@ -233,6 +258,10 @@
 
     .pause:hover { background: rgba(0, 0, 0, 0.45); }
     .pause.fs { left: auto; right: 8px; display: flex; align-items: center; justify-content: center; }
+    .pause.snd { left: auto; right: 48px; display: flex; align-items: center; justify-content: center; }
+    .pause.snd .snd-off { display: none; }
+    .pause.snd.muted .snd-off { display: inline; }
+    .pause.snd.muted { opacity: 0.75; }
     .pause.fs .fs-close { display: none; }
     .play.is-full .pause.fs .fs-open { display: none; }
     .play.is-full .pause.fs .fs-close { display: inline; }
@@ -384,6 +413,7 @@
     .pick-svg .n { cursor: pointer; }
     .pick-svg .n:hover .hit { fill: rgba(0, 0, 0, 0.05); }
     .opt { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; margin: 0.4rem 0 0.9rem; cursor: pointer; }
+    .opt + .opt { margin-top: -0.5rem; }
     .done { font-size: 0.95rem; padding: 0.35rem 1.2rem; background: var(--v1); color: #fff; border-color: transparent; }
     .done:hover { background: var(--v3); border-color: transparent; color: #fff; }
 
@@ -391,7 +421,7 @@
     .game {
       display: grid;
       grid-template-columns: 160px minmax(0, 1fr) 160px;
-      grid-template-areas: ". play scores";
+      grid-template-areas: "metro play scores";
       gap: 1.1rem;
       align-items: start;
     }
@@ -422,10 +452,15 @@
     .scores li.new .sb { color: #2b2b3a; }
     .scores .sb small { font-size: 0.62rem; font-weight: 500; }
     .scores .clear { margin-top: 0.6rem; font-size: 0.68rem; padding: 0.15rem 0.5rem; }
+    .scores .clear.icon { height: 1.9rem; min-width: 2.1rem; padding: 0 0.4rem; }
 
     @media (max-width: 1000px) {
-      .game { grid-template-columns: minmax(0, 1fr); grid-template-areas: "play" "scores"; }
-      .scores { position: static; max-width: 420px; }
+      .game { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "play play" "metro scores"; }
+      .metro, .scores { position: static; }
+      .metro svg { max-width: 130px; }
+    }
+    @media (max-width: 560px) {
+      .game { grid-template-columns: minmax(0, 1fr); grid-template-areas: "play" "metro" "scores"; }
     }
 
     dialog.small { max-width: 360px; text-align: center; }
@@ -460,72 +495,72 @@
         <button type="button" data-v="sea" aria-label="Under the sea" title="under the sea">🐠</button>
       </div>
       <div class="seg" id="clef" role="group" aria-label="Clef">
-        <button type="button" data-v="treble">treble</button>
-        <button type="button" data-v="bass">bass</button>
-        <button type="button" data-v="grand">grand staff</button>
+        <button type="button" data-v="treble" aria-label="Treble clef" title="treble clef"><span class="glyph">𝄞</span></button>
+        <button type="button" data-v="bass" aria-label="Bass clef" title="bass clef"><span class="glyph">𝄢</span></button>
+        <button type="button" data-v="grand" aria-label="Grand staff" title="grand staff"><span class="glyph">𝄞𝄢</span></button>
       </div>
       <div class="seg" id="mode" role="group" aria-label="Answer with">
-        <button type="button" data-v="letters">letters</button>
-        <button type="button" data-v="piano">piano</button>
+        <button type="button" data-v="letters" aria-label="Letter buttons" title="letters">🔤</button>
+        <button type="button" data-v="piano" aria-label="Piano keys" title="piano">🎹</button>
       </div>
-      <button class="b" type="button" id="music">♪ music</button>
-      <button class="b" type="button" id="open-settings">⚙ notes</button>
       <div class="seg" id="motion" role="group" aria-label="Notes">
-        <button type="button" data-v="moving">moving</button>
-        <button type="button" data-v="still" title="notes wait in the middle, so there's no rush">still</button>
+        <button type="button" data-v="moving" aria-label="Moving notes" title="moving notes"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="12" rx="4.2" ry="3.2" transform="rotate(-20 8 12)" fill="currentColor" stroke="none" /><path d="M14.5 9h6M15.5 12h6.5M14.5 15h6" /></svg></button>
+        <button type="button" data-v="still" aria-label="Still notes" title="still notes: they wait in the middle, so there's no rush"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="4.2" ry="3.2" transform="rotate(-20 12 12)" fill="currentColor" stroke="none" /><path d="M3 6v12M21 6v12" /></svg></button>
       </div>
-      <button class="b" type="button" id="midi" hidden>🎹 midi</button>
+      <button class="b icon" type="button" id="open-settings" aria-label="Choose notes" title="choose notes">⚙</button>
     </div>
 
     <div class="game">
+      <div class="metro" id="metro" title="slide the weight: up for slower, down for faster">
+        <svg viewBox="0 0 160 300" aria-hidden="false">
+          <defs>
+            <linearGradient id="wood" x1="0" x2="1">
+              <stop offset="0" stop-color="#a8683a" />
+              <stop offset="0.5" stop-color="#c9864d" />
+              <stop offset="1" stop-color="#9a5d33" />
+            </linearGradient>
+            <linearGradient id="brass" x1="0" x2="1">
+              <stop offset="0" stop-color="#c99a2e" />
+              <stop offset="0.5" stop-color="#f3d36b" />
+              <stop offset="1" stop-color="#b9891f" />
+            </linearGradient>
+          </defs>
+          <polygon points="24,286 136,286 103,12 57,12" fill="url(#wood)" stroke="#6e4120" stroke-width="3" stroke-linejoin="round" />
+          <polygon points="60,28 100,28 116,226 44,226" fill="#f8eed9" stroke="#d9c7a3" stroke-width="1" />
+          <g id="scale" font-family="Fredoka, sans-serif" font-size="8.5" fill="#7a5a3a"></g>
+          <g id="pend">
+            <line x1="80" y1="258" x2="80" y2="34" stroke="#8d8d93" stroke-width="3" stroke-linecap="round" />
+            <g id="weight" class="weight" tabindex="0" role="slider" aria-label="Speed (beats per minute)" aria-valuemin="40" aria-valuemax="160">
+              <rect x="-22" y="-6" width="44" height="30" fill="transparent" />
+              <path class="weight-body" d="M-13,0 H13 L9,16 H-9 Z" fill="url(#brass)" stroke="#8b6a14" stroke-width="1.2" stroke-linejoin="round" />
+              <line x1="-11" y1="0.6" x2="11" y2="0.6" stroke="#fff6c9" stroke-width="1" />
+            </g>
+          </g>
+          <polygon points="42,232 118,232 128,286 32,286" fill="url(#wood)" stroke="#6e4120" stroke-width="3" stroke-linejoin="round" />
+          <rect x="16" y="282" width="128" height="14" rx="5" fill="#7a4a26" />
+        </svg>
+        <div class="tempo"><b id="bpm">72</b> bpm<span id="tempo-word">andante</span></div>
+      </div>
+
       <div class="play" id="play">
         <div class="stage-wrap">
           <canvas id="stage"></canvas>
           <button class="pause" type="button" id="pause" aria-label="Pause" hidden>❚❚</button>
+          <button class="pause snd" type="button" id="music" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l10-2v12" /><circle cx="6.5" cy="17" r="2.5" fill="currentColor" /><circle cx="16.5" cy="15" r="2.5" fill="currentColor" /><path class="snd-off" d="M3 3l18 18" /></svg></button>
           <button class="pause fs" type="button" id="fullscreen" aria-label="Full screen" title="full screen" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fs-open" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /><path class="fs-close" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></svg></button>
-          <div class="metro" id="metro" title="slide the weight: up for slower, down for faster">
-            <svg viewBox="0 0 160 300" aria-hidden="false">
-              <defs>
-                <linearGradient id="wood" x1="0" x2="1">
-                  <stop offset="0" stop-color="#a8683a" />
-                  <stop offset="0.5" stop-color="#c9864d" />
-                  <stop offset="1" stop-color="#9a5d33" />
-                </linearGradient>
-                <linearGradient id="brass" x1="0" x2="1">
-                  <stop offset="0" stop-color="#c99a2e" />
-                  <stop offset="0.5" stop-color="#f3d36b" />
-                  <stop offset="1" stop-color="#b9891f" />
-                </linearGradient>
-              </defs>
-              <polygon points="24,286 136,286 103,12 57,12" fill="url(#wood)" stroke="#6e4120" stroke-width="3" stroke-linejoin="round" />
-              <polygon points="60,28 100,28 116,226 44,226" fill="#f8eed9" stroke="#d9c7a3" stroke-width="1" />
-              <g id="scale" font-family="Fredoka, sans-serif" font-size="8.5" fill="#7a5a3a"></g>
-              <g id="pend">
-                <line x1="80" y1="258" x2="80" y2="34" stroke="#8d8d93" stroke-width="3" stroke-linecap="round" />
-                <g id="weight" class="weight" tabindex="0" role="slider" aria-label="Speed (beats per minute)" aria-valuemin="40" aria-valuemax="160">
-                  <rect x="-22" y="-6" width="44" height="30" fill="transparent" />
-                  <path class="weight-body" d="M-13,0 H13 L9,16 H-9 Z" fill="url(#brass)" stroke="#8b6a14" stroke-width="1.2" stroke-linejoin="round" />
-                  <line x1="-11" y1="0.6" x2="11" y2="0.6" stroke="#fff6c9" stroke-width="1" />
-                </g>
-              </g>
-              <polygon points="42,232 118,232 128,286 32,286" fill="url(#wood)" stroke="#6e4120" stroke-width="3" stroke-linejoin="round" />
-              <rect x="16" y="282" width="128" height="14" rx="5" fill="#7a4a26" />
-            </svg>
-            <div class="tempo"><b id="bpm">72</b> bpm<span id="tempo-word">andante</span></div>
-          </div>
           <div class="overlay" id="setup-layer">
-            <button class="big" type="button" id="start">▶ play</button>
+            <button class="big round" type="button" id="start" aria-label="Play" title="play">▶</button>
           </div>
           <div class="overlay" id="pause-layer" hidden>
-            <button class="big" type="button" id="resume">▶ keep going</button>
+            <button class="big round" type="button" id="resume" aria-label="Keep going" title="keep going">▶</button>
           </div>
           <div class="overlay" id="restart-layer" hidden>
             <div class="win-card">
               <h2>start over?</h2>
               <p>this game's stars will go back to zero</p>
               <div class="card-buttons">
-                <button class="big" type="button" id="restart-yes">restart</button>
-                <button class="big soft" type="button" id="restart-no">keep playing</button>
+                <button class="big round" type="button" id="restart-yes" aria-label="Restart" title="restart">↺</button>
+                <button class="big round soft" type="button" id="restart-no" aria-label="Keep playing" title="keep playing">▶</button>
               </div>
             </div>
           </div>
@@ -533,7 +568,7 @@
             <div class="win-card">
               <h2 id="win-title">you did it!</h2>
               <p id="win-text">10 notes caught</p>
-              <button class="big" type="button" id="again">play again</button>
+              <button class="big round" type="button" id="again" aria-label="Play again" title="play again">↻</button>
             </div>
           </div>
         </div>
@@ -543,7 +578,7 @@
       <aside class="scores" id="scores" aria-label="High scores" hidden>
         <h2>🏆 high scores</h2>
         <ol id="score-list"></ol>
-        <button class="b clear" type="button" id="clear-scores">clear</button>
+        <button class="b clear icon" type="button" id="clear-scores" aria-label="Clear high scores" title="clear high scores"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
       </aside>
 
     </div>
@@ -553,26 +588,28 @@
       <p class="sub">tap a note to turn it on or off</p>
       <div class="pick" data-clef="treble">
         <div class="pick-head"><strong>treble</strong>
-          <button type="button" data-q="all">all</button><button type="button" data-q="lines">lines</button><button type="button" data-q="spaces">spaces</button><button type="button" data-q="none">none</button>
+          <button type="button" data-q="all" aria-label="All notes" title="all"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20" stroke-width="1.2" /><path d="M2 9h20" stroke-width="1.2" /><path d="M2 13h20" stroke-width="1.2" /><path d="M2 17h20" stroke-width="1.2" /><path d="M2 21h20" stroke-width="1.2" /><ellipse cx="6" cy="19" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="10" cy="15" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="14" cy="11" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="18" cy="7" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /></svg></button><button type="button" data-q="lines" aria-label="Line notes" title="lines"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20" stroke-width="1.2" /><path d="M2 9h20" stroke-width="1.2" /><path d="M2 13h20" stroke-width="1.2" /><path d="M2 17h20" stroke-width="1.2" /><path d="M2 21h20" stroke-width="1.2" /><ellipse cx="6" cy="21" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="12" cy="13" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="18" cy="5" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /></svg></button><button type="button" data-q="spaces" aria-label="Space notes" title="spaces"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20" stroke-width="1.2" /><path d="M2 9h20" stroke-width="1.2" /><path d="M2 13h20" stroke-width="1.2" /><path d="M2 17h20" stroke-width="1.2" /><path d="M2 21h20" stroke-width="1.2" /><ellipse cx="6" cy="19" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="12" cy="15" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="18" cy="7" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /></svg></button><button type="button" data-q="none" aria-label="No notes" title="none"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20M2 9h20M2 13h20M2 17h20M2 21h20" stroke-width="1.2" /></svg></button>
         </div>
         <div class="pick-svg"></div>
       </div>
       <div class="pick" data-clef="bass">
         <div class="pick-head"><strong>bass</strong>
-          <button type="button" data-q="all">all</button><button type="button" data-q="lines">lines</button><button type="button" data-q="spaces">spaces</button><button type="button" data-q="none">none</button>
+          <button type="button" data-q="all" aria-label="All notes" title="all"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20" stroke-width="1.2" /><path d="M2 9h20" stroke-width="1.2" /><path d="M2 13h20" stroke-width="1.2" /><path d="M2 17h20" stroke-width="1.2" /><path d="M2 21h20" stroke-width="1.2" /><ellipse cx="6" cy="19" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="10" cy="15" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="14" cy="11" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="18" cy="7" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /></svg></button><button type="button" data-q="lines" aria-label="Line notes" title="lines"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20" stroke-width="1.2" /><path d="M2 9h20" stroke-width="1.2" /><path d="M2 13h20" stroke-width="1.2" /><path d="M2 17h20" stroke-width="1.2" /><path d="M2 21h20" stroke-width="1.2" /><ellipse cx="6" cy="21" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="12" cy="13" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="18" cy="5" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /></svg></button><button type="button" data-q="spaces" aria-label="Space notes" title="spaces"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20" stroke-width="1.2" /><path d="M2 9h20" stroke-width="1.2" /><path d="M2 13h20" stroke-width="1.2" /><path d="M2 17h20" stroke-width="1.2" /><path d="M2 21h20" stroke-width="1.2" /><ellipse cx="6" cy="19" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="12" cy="15" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="18" cy="7" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /></svg></button><button type="button" data-q="none" aria-label="No notes" title="none"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20M2 9h20M2 13h20M2 17h20M2 21h20" stroke-width="1.2" /></svg></button>
         </div>
         <div class="pick-svg"></div>
       </div>
       <label class="opt"><input type="checkbox" id="labels"> show letter names on the piano keys</label>
-      <button class="done" type="button" id="close-settings">done</button>
+      <label class="opt"><input type="checkbox" id="show-scores"> show the high scores</label>
+      <p class="midi-row"><button class="pill" type="button" id="midi" hidden>connect a MIDI keyboard</button></p>
+      <button class="done round" type="button" id="close-settings" aria-label="Done" title="done">✓</button>
     </dialog>
 
     <dialog id="confirm-clear" class="small">
       <h2>clear your high scores?</h2>
       <p>are you sure? this cannot be undone</p>
       <div class="card-buttons">
-        <button class="done" type="button" id="clear-yes">yes, clear it</button>
-        <button class="done soft" type="button" id="clear-no" autofocus>never mind</button>
+        <button class="done round danger" type="button" id="clear-yes" aria-label="Yes, clear them" title="yes, clear them"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+        <button class="done round soft" type="button" id="clear-no" aria-label="Never mind" title="never mind" autofocus>✕</button>
       </div>
     </dialog>
   </div>
@@ -617,7 +654,7 @@
       staff: '#eef7e8', band: 'rgba(255,255,255,0.08)', head: '#c99560', dark: '#3b2a1e', text: '#ffe08a', night: true,
     },
     sea: {
-      collect: '🐠', burst: ['🫧', '🐚', '⭐', '💧', '✨'], words: ['fintastic!', 'splash!', 'swimmingly!', 'jawsome!', 'shelly good!'],
+      collect: '🐠', burst: ['🫧', '🐚', '⭐', '💧', '✨'], words: ['fintastic!', 'splash!', 'swimmingly!', 'jawsome!'],
       staff: '#123d5a', band: 'rgba(255,255,255,0.5)', head: '#ff9a3c', dark: '#1f2a44', text: '#ff7b29',
     },
   };
@@ -626,7 +663,7 @@
   // settings (remembered between visits)
   // ---------------------------------------------------------------------------
   const S = {
-    vibe: 'puppy', clef: 'treble', mode: 'letters', bpm: 72, music: true, labels: false, midi: false, still: false, wins: 0, scores: [],
+    vibe: 'puppy', clef: 'treble', mode: 'letters', bpm: 72, music: true, labels: false, showScores: true, midi: false, still: false, wins: 0, scores: [],
     pick: { treble: range(28, 40), bass: range(16, 28) },
   };
   try {
@@ -636,6 +673,7 @@
       if (Number.isFinite(saved.bpm)) S.bpm = Math.max(40, Math.min(160, saved.bpm));
       if (typeof saved.music === 'boolean') S.music = saved.music;
       if (typeof saved.labels === 'boolean') S.labels = saved.labels;
+      if (typeof saved.showScores === 'boolean') S.showScores = saved.showScores;
       if (typeof saved.midi === 'boolean') S.midi = saved.midi;
       if (typeof saved.still === 'boolean') S.still = saved.still;
       if (Number.isFinite(saved.wins)) S.wins = saved.wins;
@@ -658,13 +696,21 @@
   // ---------------------------------------------------------------------------
   let ac = null, master, musicBus, sfxBus, echo, noiseBuf;
 
+  const MUSIC_LEVEL = 0.55;
+  // turning the music off cuts it right away, even notes that are still ringing
+  function applyMusic() {
+    if (!ac) return;
+    musicBus.gain.cancelScheduledValues(ac.currentTime);
+    musicBus.gain.setValueAtTime(S.music ? MUSIC_LEVEL : 0, ac.currentTime);
+  }
+
   function initAudio() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ac.createDynamicsCompressor();
     comp.connect(ac.destination);
     master = ac.createGain(); master.gain.value = 0.9; master.connect(comp);
-    musicBus = ac.createGain(); musicBus.gain.value = 0.55; musicBus.connect(master);
+    musicBus = ac.createGain(); musicBus.gain.value = S.music ? MUSIC_LEVEL : 0; musicBus.connect(master);
     sfxBus = ac.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
     // a soft echo for the dreamy bits
     echo = ac.createDelay(2);
@@ -914,18 +960,10 @@
     makeDeco();
   }
 
-  // the metronome perches above the top clef, below the pause button, when notes are moving
+  // the metronome sits beside the game, only while notes are moving
   function placeMetronome() {
     const m = document.querySelector('#metro');
-    if (!m) return;
-    m.hidden = S.still;
-    const st = staves[0];
-    const clefTop = st.clef === 'treble' ? st.top - 1.45 * s : st.top - 0.3 * s;
-    const top0 = 46;
-    const mh = Math.round(Math.max(70, Math.min(150, clefTop - 4 - top0)));
-    m.querySelector('svg').style.height = mh + 'px';
-    m.style.left = '10px';
-    m.style.top = Math.round(Math.max(top0, clefTop - 4 - mh)) + 'px';
+    if (m) m.hidden = S.still;
   }
 
   const staffOf = clef => staves.find(st => st.clef === clef) || staves[0];
@@ -933,8 +971,9 @@
 
   // clefs come from the Noto Music font; the treble clef is fitted to the staff by its ink
   let trebleFit = null;
-  // measured from Noto Music's bass clef: its dots are 0.22 em apart, centred 0.6475 em above the baseline
-  const BASS_SIZE = 1 / 0.22, BASS_BASE = 1 + 0.6475 / 0.22;
+  // measured from Noto Music's bass clef: its ink starts 0.9 em above the baseline and its dots
+  // are centred 0.6475 em above it. Sized so the top just touches the top line, with the dots either side of F.
+  const BASS_SIZE = 1 / (0.9 - 0.6475), BASS_BASE = 1 + 0.6475 * BASS_SIZE;
   function drawClef(c, clef, x, top, sp, color) {
     c.fillStyle = color;
     c.textBaseline = 'alphabetic';
@@ -1441,17 +1480,17 @@
   const clock$ = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
   const CLEF_NAME = { treble: 'treble', bass: 'bass', grand: 'grand staff' };
-  // the top five, quickest first; hidden until there is a score to show
+  // the top three, quickest first; hidden until there is a score to show
   function showScores(newId) {
-    const list = S.scores.slice(0, 5);
-    $('#scores').hidden = !list.length;
+    const list = S.scores.slice(0, 3);
+    $('#scores').hidden = !list.length || !S.showScores;
     const medal = ['🥇', '🥈', '🥉'];
     $('#score-list').innerHTML = list.map((x, i) => {
       const day = new Date(x.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       return `<li class="${x.id === newId ? 'new' : ''}"><span class="rank">${medal[i] || i + 1}</span>
-        <div><div class="sb">${x.bpm}<small> bpm</small></div>
+        <div><div class="sb">${Number.isFinite(x.time) ? `⏱ ${clock$(x.time)}` : `${x.bpm}<small> bpm</small>`}</div>
         <div>${CLEF_NAME[x.clef] || x.clef} · ${x.mode}${x.still ? ' · still' : ''}</div>
-        <div>${x.mistakes ? `${x.mistakes} oops` : '✨ perfect'}${Number.isFinite(x.time) ? ` · ⏱ ${clock$(x.time)}` : ''}</div>
+        <div>${x.mistakes ? `${x.mistakes} oops` : '✨ perfect'}${Number.isFinite(x.time) ? ` · ${x.bpm} bpm` : ''}</div>
         <div>${day}</div></div></li>`;
     }).join('');
   }
@@ -1632,7 +1671,7 @@
       ctx.font = `600 ${14 * K}px Fredoka, sans-serif`;
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       ctx.fillStyle = VIBES[S.vibe].night ? '#fff' : '#2b2b3a';
-      ctx.fillText(`🏆 ${S.wins}`, W - 50, TALLY_H / 2 + 2);
+      ctx.fillText(`🏆 ${S.wins}`, W - 92, TALLY_H / 2 + 2);
     }
   }
 
@@ -1641,7 +1680,7 @@
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     const t = now / 1000;
-    drawBackground(t, dt);
+    drawBackground(0, 0);   // backgrounds hold still: drawn at one frozen moment
     update(dt, t);
     draw(t);
     swing(dt);
@@ -1890,12 +1929,14 @@
     drawPick('treble');
     drawPick('bass');
     $('#labels').checked = S.labels;
+    $('#show-scores').checked = S.showScores;
     if (G.started && !G.paused && !G.won) { pause(true); pausedBySettings = true; }
     dlg.showModal();
   });
   $('#close-settings').addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => { if (pausedBySettings) { pausedBySettings = false; pause(false); } });
   $('#labels').addEventListener('change', e => { S.labels = e.target.checked; save(); buildAnswers(); });
+  $('#show-scores').addEventListener('change', e => { S.showScores = e.target.checked; save(); showScores(); });
 
   // ---------------------------------------------------------------------------
   // the bar of toggles
@@ -1904,9 +1945,10 @@
     for (const id of ['vibe', 'clef', 'mode']) {
       document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === S[id]));
     }
-    $('#music').classList.toggle('on', S.music);
     document.querySelectorAll('#motion button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'still') === S.still));
-    $('#music').textContent = S.music ? '♪ music on' : '♪ music off';
+    $('#music').classList.toggle('muted', !S.music);
+    $('#music').setAttribute('aria-pressed', String(S.music));
+    $('#music').title = S.music ? 'music on' : 'music off';
     document.body.dataset.vibe = S.vibe;
   }
 
@@ -1924,7 +1966,7 @@
     });
   }
 
-  $('#music').addEventListener('click', () => { S.music = !S.music; save(); syncBar(); });
+  $('#music').addEventListener('click', () => { S.music = !S.music; applyMusic(); save(); syncBar(); blur(); });
   $('#motion').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || (b.dataset.v === 'still') === S.still) return;
@@ -2034,7 +2076,7 @@
     layout();
     if (G.note && old) G.note.x *= W / old;
   }
-  window.addEventListener('resize', relayout);
+  window.addEventListener('resize', () => { relayout(); centreClefIcons(); });
 
   // full screen for just the game (where the browser allows it)
   const playBox = $('#play'), fsBtn = $('#fullscreen');
@@ -2056,8 +2098,27 @@
   document.addEventListener('fullscreenchange', onFull);
   document.addEventListener('webkitfullscreenchange', onFull);
 
+  // the clef buttons: measure each glyph's ink and nudge it to the exact middle of its button
+  function centreClefIcons() {
+    const c = document.createElement('canvas').getContext('2d');
+    document.querySelectorAll('#clef .glyph').forEach(g => {
+      g.style.transform = '';
+      const box = g.closest('button').getBoundingClientRect();
+      if (!box.height) return;
+      const probe = document.createElement('span');
+      probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      g.appendChild(probe);
+      const base = probe.getBoundingClientRect().top;
+      probe.remove();
+      c.font = `${getComputedStyle(g).fontSize} "Noto Music"`;
+      const m = c.measureText(g.textContent);
+      const inkMid = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
+      g.style.transform = `translateY(${(box.top + box.height / 2 - inkMid).toFixed(1)}px)`;
+    });
+  }
+
   // redraw the clefs once the music font arrives
-  document.fonts.load('40px "Noto Music"', '𝄞𝄢').then(() => { trebleFit = null; });
+  document.fonts.load('40px "Noto Music"', '𝄞𝄢').then(() => { trebleFit = null; centreClefIcons(); });
   document.fonts.addEventListener('loadingdone', () => { trebleFit = null; });
 
   // ---------------------------------------------------------------------------
@@ -2102,8 +2163,8 @@
     const on = S.midi && !!midiAccess;
     const names = midiAccess ? [...midiAccess.inputs.values()].map(i => i.name) : [];
     midiBtn.classList.toggle('on', on);
-    midiBtn.textContent = !on ? '🎹 midi' : names.length ? '🎹 midi on' : '🎹 no keyboard found';
-    midiBtn.title = on && names.length ? names.join(', ') : 'play the notes on a MIDI keyboard';
+    midiBtn.textContent = !on ? 'connect a MIDI keyboard' : names.length ? `🎹 MIDI on · ${names.join(', ')}` : '🎹 MIDI on · no keyboard found';
+    midiBtn.title = on ? 'turn MIDI off' : 'play the notes on a MIDI keyboard';
   }
   midiBtn.addEventListener('click', () => {
     S.midi = !S.midi;
