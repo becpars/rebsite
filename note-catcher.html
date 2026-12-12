@@ -1487,13 +1487,15 @@
       }
       ctx.globalAlpha = 1;
       // a friendly ringed planet
+      // the far (upper) half of the ring goes behind the planet, the near half in front
       const px = W - 70, py = TALLY_H + 40;
+      ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(px, py, 34, 8, -0.35, Math.PI, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = '#f6a9c9';
       ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.25)';
       ctx.beginPath(); ctx.arc(px - 6, py - 6, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(px, py, 34, 8, -0.35, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(px, py, 34, 8, -0.35, 0, Math.PI); ctx.stroke();
       // the odd shooting star
       deco.nextShoot -= dt;
       if (!deco.shoot && deco.nextShoot <= 0) { deco.shoot = { x: rand(W * 0.3, W), y: rand(0, H * 0.4), t: 0 }; deco.nextShoot = rand(4, 9); }
@@ -1914,7 +1916,7 @@
     $('#win-layer').hidden = false;
   }
 
-  const SEG = 0.95, LINGER = 1.6;   // one bounce per line or space; it never stops on a note
+  const SEG = 0.78, LINGER = 1.6;   // one bounce per line or space; it never stops on a note
   let overlaysBeforeHelp = null;
 
   function startHelp(kind, onlyClef) {
