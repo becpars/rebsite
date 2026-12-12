@@ -135,6 +135,51 @@
     #clef .glyph { font-family: "Noto Music", serif; font-size: 1.25rem; line-height: 1; display: block; letter-spacing: -0.05em; }
     #clef button { padding: 0 0.6rem; }
     .midi-row { margin: 0 0 1rem; }
+    .sub-h { margin: 0.6rem 0 0.4rem; font-size: 1rem; font-weight: 600; }
+    .mnemo { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem 1rem; margin-bottom: 1rem; }
+    .mnemo label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; }
+    .mnemo small { color: #999; font-size: 0.75rem; letter-spacing: 0.08em; }
+    .mnemo input { font-family: inherit; font-size: 0.95rem; padding: 0.35rem 0.55rem; border: 1px solid #ddd3c2; border-radius: 8px; background: #fff; color: #2b2b3a; }
+    .mnemo input:focus { outline: none; border-color: var(--v1); }
+    .mnemo input.bad { border-color: #e05555; background: #fff3f3; }
+
+    /* help! and its two helpers, under the score markers */
+    .help { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 2; }
+    .help-row, .help-rows { display: flex; gap: 6px; align-items: center; }
+    .help-rows { flex-direction: column; gap: 5px; }
+    .help-clef {
+      font-family: "Noto Music", serif;
+      font-size: 1.05rem;
+      line-height: 1;
+      width: 1.9rem;
+      height: 1.6rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #2b2b3a;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+    .help-btn {
+      margin: 0;
+      padding: 0.18rem 0.75rem;
+      font-family: "Fredoka", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #2b2b3a;
+      background: rgba(255, 255, 255, 0.88);
+      border: none;
+      border-radius: 999px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .help-btn:hover { background: #fff; color: var(--v3); }
+    .help-btn.more { color: var(--v3); }
+    .help-btn.done { background: var(--v1); color: #fff; }
+    .help-btn.done:hover { background: var(--v3); color: #fff; }
     .pill {
       font-family: inherit;
       font-size: 0.9rem;
@@ -271,11 +316,25 @@
     .play.is-full {
       background: var(--bg);
       padding: 1.2rem 1.6rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      column-gap: 1.4rem;
+      align-content: center;
       overflow: auto;
     }
+    .play.is-full:has(> .metro[hidden]) { grid-template-columns: 0 minmax(0, 1fr); column-gap: 0; }
+    .play.is-full > .metro { grid-area: auto; grid-column: 1; grid-row: 1 / span 2; align-self: center; position: static; }
+    .play.is-full > .stage-wrap, .play.is-full > .answers { grid-column: 2; }
+    .pause.gear { top: 48px; font-size: 1.05rem; }
+
+    /* in full screen the toggles move into the settings menu */
+    .fs-toggles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; --text: #2b2b3a; --bg: #fffdf8; --line: rgba(0, 0, 0, 0.22); --tint: rgba(0, 0, 0, 0.05); }
+    .fs-toggles:empty, .fs-scores:empty { display: none; }
+    /* and so do the high scores, always open there */
+    .fs-scores { margin: 0 0 1rem; max-width: 320px; --text: #2b2b3a; --muted: #6b6b7a; --line: rgba(0, 0, 0, 0.15); --tint: rgba(0, 0, 0, 0.05); }
+    .fs-scores .scores { position: static; }
+    .fs-scores .scores.collapsed .scores-full { display: block; }
+    .fs-scores .scores .trophy, .fs-scores .scores .mini { display: none; }
 
     /* answers */
     .answers { margin-top: 0.8rem; font-family: "Fredoka", sans-serif; }
@@ -434,7 +493,34 @@
       font-family: "Fredoka", sans-serif;
       color: var(--text);
     }
-    .scores h2 { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 600; }
+    .scores h2 { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
+    .scores .mini {
+      margin: 0 0 0 auto;
+      padding: 0.1rem 0.5rem;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .scores .mini:hover { color: var(--text); border-color: var(--text); background: var(--tint); }
+    .scores .trophy {
+      margin: 0;
+      padding: 0;
+      width: 2.6rem;
+      height: 2.6rem;
+      font-size: 1.4rem;
+      line-height: 1;
+      background: var(--tint);
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .scores .trophy:hover { background: var(--tint); border-color: var(--text); transform: scale(1.06); }
+    .scores.collapsed .scores-full, .scores:not(.collapsed) .trophy { display: none; }
     .scores ol { list-style: none; margin: 0; padding: 0; }
     .scores li {
       display: flex;
@@ -489,10 +575,11 @@
     <div class="bar">
       <div class="seg" id="vibe" role="group" aria-label="Theme">
         <button type="button" data-v="puppy" aria-label="Puppies" title="puppies">🐶</button>
-        <button type="button" data-v="hero" aria-label="Heroes" title="heroes">🦸</button>
+        <button type="button" data-v="hero" aria-label="Turtle heroes" title="turtle heroes">🐢</button>
         <button type="button" data-v="space" aria-label="Space" title="space">🚀</button>
         <button type="button" data-v="forest" aria-label="Magical forest" title="magical forest">🦌</button>
         <button type="button" data-v="sea" aria-label="Under the sea" title="under the sea">🐠</button>
+        <button type="button" data-v="season" id="season-btn"></button>
       </div>
       <div class="seg" id="clef" role="group" aria-label="Clef">
         <button type="button" data-v="treble" aria-label="Treble clef" title="treble clef"><span class="glyph">𝄞</span></button>
@@ -548,6 +635,14 @@
           <button class="pause" type="button" id="pause" aria-label="Pause" hidden>❚❚</button>
           <button class="pause snd" type="button" id="music" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17V5l10-2v12" /><circle cx="6.5" cy="17" r="2.5" fill="currentColor" /><circle cx="16.5" cy="15" r="2.5" fill="currentColor" /><path class="snd-off" d="M3 3l18 18" /></svg></button>
           <button class="pause fs" type="button" id="fullscreen" aria-label="Full screen" title="full screen" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fs-open" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /><path class="fs-close" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></svg></button>
+          <button class="pause fs gear" type="button" id="fs-settings" aria-label="Settings" title="settings" hidden>⚙</button>
+          <div class="help" id="help">
+            <div class="help-row">
+              <button class="help-btn" type="button" id="help-btn" aria-expanded="false">help!</button>
+              <button class="help-btn done" type="button" id="help-done" aria-label="Done" title="done" hidden>✓</button>
+            </div>
+            <div class="help-rows" id="help-rows" hidden></div>
+          </div>
           <div class="overlay" id="setup-layer">
             <button class="big round" type="button" id="start" aria-label="Play" title="play">▶</button>
           </div>
@@ -576,14 +671,19 @@
       </div>
 
       <aside class="scores" id="scores" aria-label="High scores" hidden>
-        <h2>🏆 high scores</h2>
-        <ol id="score-list"></ol>
-        <button class="b clear icon" type="button" id="clear-scores" aria-label="Clear high scores" title="clear high scores"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+        <div class="scores-full">
+          <h2>🏆 high scores <button class="mini" type="button" id="hide-scores" title="hide the high scores">hide</button></h2>
+          <ol id="score-list"></ol>
+          <button class="b clear icon" type="button" id="clear-scores" aria-label="Clear high scores" title="clear high scores"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>
+        </div>
+        <button class="trophy" type="button" id="reveal-scores" aria-label="Show high scores" title="show high scores">🏆</button>
       </aside>
 
     </div>
 
     <dialog id="settings">
+      <div class="fs-toggles" id="fs-toggles"></div>
+      <div class="fs-scores" id="fs-scores"></div>
       <h2>which notes?</h2>
       <p class="sub">tap a note to turn it on or off</p>
       <div class="pick" data-clef="treble">
@@ -599,7 +699,13 @@
         <div class="pick-svg"></div>
       </div>
       <label class="opt"><input type="checkbox" id="labels"> show letter names on the piano keys</label>
-      <label class="opt"><input type="checkbox" id="show-scores"> show the high scores</label>
+      <h3 class="sub-h">help sentences</h3>
+      <div class="mnemo">
+        <label>treble lines <small>E G B D F</small><input type="text" data-m="trebleLines" spellcheck="false"></label>
+        <label>treble spaces <small>F A C E</small><input type="text" data-m="trebleSpaces" spellcheck="false"></label>
+        <label>bass lines <small>G B D F A</small><input type="text" data-m="bassLines" spellcheck="false"></label>
+        <label>bass spaces <small>A C E G</small><input type="text" data-m="bassSpaces" spellcheck="false"></label>
+      </div>
       <p class="midi-row"><button class="pill" type="button" id="midi" hidden>connect a MIDI keyboard</button></p>
       <button class="done round" type="button" id="close-settings" aria-label="Done" title="done">✓</button>
     </dialog>
@@ -642,8 +748,8 @@
       staff: '#6b4a3a', band: 'rgba(255,255,255,0.5)', head: '#d39b6a', dark: '#3b2a22', text: '#e0607e',
     },
     hero: {
-      collect: '⭐', burst: ['⭐', '✨', '⚡', '💫', '🌟'], words: ['super!', 'heroic!', 'nice save!', 'amazing!', 'zoom!'],
-      staff: '#24305e', band: 'rgba(255,255,255,0.5)', head: '#ff6161', dark: '#24264f', text: '#3d6ff0',
+      collect: '⭐', burst: ['⭐', '✨', '🍕', '💫', '🌟'], words: ['super!', 'heroic!', 'cowabunga!', 'amazing!', 'zoom!'],
+      staff: '#24305e', band: 'rgba(255,255,255,0.5)', head: '#6dbb4a', dark: '#1d3318', text: '#3d6ff0',
     },
     space: {
       collect: '🚀', burst: ['✨', '🌟', '🪐', '💫', '⭐'], words: ['stellar!', 'cosmic!', 'out of this world!', 'far out!', 'shiny!'],
@@ -659,11 +765,65 @@
     },
   };
 
+  // a seasonal theme that changes every month, after that month's biggest holiday
+  const SEASONS = [
+    { name: "new year's", icon: '🎉', collect: '🎉', burst: ['🎆', '🎇', '✨', '🥳', '🎊'], words: ['happy new year!', 'cheers!', 'sparkly!', 'woo-hoo!'],
+      bg: ['#1a1840', '#3a2a6a'], night: true, deco: ['✨', '🎆', '⭐'], staff: '#f3eeff', head: '#ffd166', dark: '#2b2440', text: '#ffd166',
+      hat: 'emoji:🎩', v: ['#8a5cf0', '#e4dcff', '#2a1a5e'], style: 'bouncy',
+      chords: [[60, 64, 67], [57, 60, 64], [65, 69, 72], [67, 71, 74]], roots: [36, 33, 41, 43] },
+    { name: "valentine's day", icon: '💝', collect: '💝', burst: ['💖', '💕', '💗', '💘', '✨'], words: ['lovely!', 'sweet!', 'heart-y!', 'adorable!'],
+      bg: ['#ffe6ef', '#ffc9da'], deco: ['💕', '💗', '💞'], ground: '#ffb3c8', staff: '#7a2e4a', head: '#ff8fb1', dark: '#4a1a2c', text: '#e0457b',
+      hat: 'emoji:🎀', v: ['#e0457b', '#ffd6e4', '#7a2e4a'], style: 'dreamy',
+      chords: [[65, 69, 72, 76], [62, 65, 69, 72], [58, 62, 65, 69], [60, 64, 67, 70]], roots: [41, 38, 46, 48] },
+    { name: "st. patrick's day", icon: '🍀', collect: '🍀', burst: ['🍀', '☘️', '🌈', '✨', '💚'], words: ['lucky!', 'golden!', 'clover-ly!', 'top of the morning!'],
+      bg: ['#e9f8e2', '#c6eab8'], deco: ['☘️', '🍀', '🌈'], ground: '#8fd27a', staff: '#24502a', head: '#5fbf5f', dark: '#173a1a', text: '#2f9a3f',
+      hat: 'emoji:☘️', v: ['#3fa34d', '#dcf2d6', '#1f4d26'], style: 'jig',
+      chords: [[62, 66, 69], [62, 66, 69], [60, 64, 67], [62, 66, 69]], roots: [38, 38, 36, 38] },
+    { name: 'easter', icon: '🐣', collect: '🐣', burst: ['🥚', '🌸', '🐰', '🌷', '✨'], words: ['egg-cellent!', 'hoppy!', 'sweet!', 'springy!'],
+      bg: ['#fff7dc', '#e3f3ff'], deco: ['🥚', '🌸', '🌼'], ground: '#c8ecb8', staff: '#5a4a6a', head: '#fff1a6', dark: '#4a3a2a', text: '#b26bd6',
+      hat: 'bunny', v: ['#b26bd6', '#f1e2fa', '#4f2a66'], style: 'bouncy',
+      chords: [[67, 71, 74], [64, 67, 71], [60, 64, 67], [62, 66, 69]], roots: [43, 40, 36, 38] },
+    { name: "mother's day", icon: '🌷', collect: '🌷', burst: ['🌸', '💐', '🌷', '💗', '✨'], words: ['blooming!', 'lovely!', 'beautiful!', 'wonderful!'],
+      bg: ['#fdeef5', '#eaf6e6'], deco: ['🌸', '🌷', '🌼'], ground: '#bfe3b4', staff: '#6a3a55', head: '#f7a8c8', dark: '#4a2238', text: '#d24f8f',
+      hat: 'emoji:🌸', v: ['#d24f8f', '#fbdcea', '#5a2240'], style: 'dreamy',
+      chords: [[67, 71, 74, 78], [64, 67, 71, 74], [60, 64, 67, 71], [62, 66, 69, 72]], roots: [43, 40, 36, 38] },
+    { name: "father's day", icon: '👔', collect: '👔', burst: ['⭐', '💙', '🎉', '👍', '✨'], words: ['dad-tastic!', 'super!', 'great job!', 'nailed it!'],
+      bg: ['#dcefff', '#fff4d6'], deco: ['⛅', '☁️', '⭐'], ground: '#a9dca0', staff: '#24385e', head: '#8ec5ff', dark: '#1d2a44', text: '#2f6fd0',
+      hat: 'mustache', v: ['#2f6fd0', '#d8e7ff', '#1d2a63'], style: 'bouncy',
+      chords: [[62, 66, 69], [67, 71, 74], [64, 67, 71], [69, 73, 76]], roots: [38, 43, 40, 45] },
+    { name: 'canada day', icon: '🍁', collect: '🍁', burst: ['🍁', '🎆', '✨', '❤️', '🎉'], words: ['hooray!', 'eh-mazing!', 'true north!', 'oh canada!'],
+      bg: ['#ffffff', '#ffe1e1'], deco: ['🍁'], ground: '#ffc9c9', staff: '#7a1e1e', head: '#ff6262', dark: '#3a0e0e', text: '#d62828',
+      hat: 'emoji:🍁', v: ['#d62828', '#ffdede', '#6a1414'], style: 'bouncy',
+      chords: [[67, 71, 74], [60, 64, 67], [62, 66, 69], [67, 71, 74]], roots: [43, 36, 38, 43] },
+    { name: 'summer holidays', icon: '🏖️', collect: '🐚', burst: ['☀️', '🌊', '🐚', '🍉', '✨'], words: ['cool!', 'sunny!', 'beachy!', 'wave-tastic!'],
+      bg: ['#bfe9ff', '#fff1c7'], deco: ['☀️', '🌴', '⛱️'], ground: '#f3dca2', staff: '#1f4a5e', head: '#ffcf5a', dark: '#3a2a0a', text: '#e8730c',
+      hat: 'shades', v: ['#e8730c', '#ffe9cf', '#6a3606'], style: 'bouncy',
+      chords: [[60, 64, 67, 69], [65, 69, 72], [67, 71, 74], [60, 64, 67]], roots: [36, 41, 43, 36] },
+    { name: 'back to school', icon: '🍎', collect: '🍎', burst: ['✏️', '📚', '⭐', '🍎', '✨'], words: ['A+!', 'smart!', 'gold star!', 'brainy!'],
+      bg: ['#fff8e6', '#e8f3e3'], deco: ['✏️', '📚', '🍎'], ground: '#cfe7c2', staff: '#3a3a2a', head: '#ff6b5b', dark: '#3a1410', text: '#d9481f',
+      hat: 'emoji:🎓', v: ['#d9481f', '#ffe1d6', '#5a1e0c'], style: 'bouncy',
+      chords: [[65, 69, 72], [67, 70, 74], [60, 64, 67], [65, 69, 72]], roots: [41, 43, 36, 41] },
+    { name: 'halloween', icon: '🎃', collect: '🎃', burst: ['🦇', '👻', '🍬', '✨', '🕸️'], words: ['spooktacular!', 'boo-tiful!', 'eek-cellent!', 'frightfully good!'],
+      bg: ['#1e1430', '#3d2148'], night: true, deco: ['🦇', '👻', '🕸️'], staff: '#f5e9ff', head: '#ff8c1a', dark: '#2a1406', text: '#ffb347',
+      hat: 'pumpkin', v: ['#e8730c', '#ffe3c7', '#3d2148'], style: 'spooky',
+      chords: [[62, 65, 69], [58, 62, 65], [55, 58, 62], [57, 61, 64]], roots: [38, 34, 43, 45] },
+    { name: 'thanksgiving', icon: '🦃', collect: '🦃', burst: ['🍂', '🍁', '🥧', '🌽', '✨'], words: ['gobble gobble!', 'thankful!', 'pie-rfect!', 'grate-ful!'],
+      bg: ['#fff1df', '#f3d4ad'], deco: ['🍂', '🍁', '🌽'], ground: '#d9a86c', staff: '#5a3418', head: '#b9783f', dark: '#3a210c', text: '#c2571a',
+      hat: 'turkey', v: ['#c2571a', '#fbe3cc', '#5a2a0c'], style: 'dreamy',
+      chords: [[65, 69, 72], [60, 64, 67], [62, 65, 69], [58, 62, 65]], roots: [41, 36, 38, 46] },
+    { name: 'christmas', icon: '🎄', collect: '🎄', burst: ['⭐', '❄️', '✨', '🎁', '🌟'], words: ['merry!', 'magical!', 'ho ho ho!', 'jolly!', 'twinkly!'],
+      bg: ['#0c1433', '#2b2a6b'], night: true, magic: true, deco: [], ground: '#eef4ff', staff: '#f2f8ff', head: '#f4f8ff', dark: '#1f2a3a', text: '#ffd166',
+      hat: 'santa', v: ['#d33b3b', '#ffe0e0', '#7a1414'], style: 'magical',
+      chords: [[67, 71, 74, 78], [64, 67, 71, 74], [60, 64, 67, 71], [62, 66, 69, 71]], roots: [43, 40, 36, 38] },
+  ];
+  const SEASON = SEASONS[new Date().getMonth()];
+  VIBES.season = { ...SEASON, band: 'rgba(255,255,255,0.1)' };
+
   // ---------------------------------------------------------------------------
   // settings (remembered between visits)
   // ---------------------------------------------------------------------------
   const S = {
-    vibe: 'puppy', clef: 'treble', mode: 'letters', bpm: 72, music: true, labels: false, showScores: true, midi: false, still: false, wins: 0, scores: [],
+    vibe: 'puppy', clef: 'treble', mode: 'letters', bpm: 72, music: true, labels: false, showScores: true, mnemo: {}, midi: false, still: false, wins: 0, scores: [],
     pick: { treble: range(28, 40), bass: range(16, 28) },
   };
   try {
@@ -674,6 +834,7 @@
       if (typeof saved.music === 'boolean') S.music = saved.music;
       if (typeof saved.labels === 'boolean') S.labels = saved.labels;
       if (typeof saved.showScores === 'boolean') S.showScores = saved.showScores;
+      if (saved.mnemo && typeof saved.mnemo === 'object') S.mnemo = saved.mnemo;
       if (typeof saved.midi === 'boolean') S.midi = saved.midi;
       if (typeof saved.still === 'boolean') S.still = saved.still;
       if (Number.isFinite(saved.wins)) S.wins = saved.wins;
@@ -687,6 +848,17 @@
   if (!['treble', 'bass', 'grand'].includes(S.clef)) S.clef = 'treble';
   if (!['letters', 'piano'].includes(S.mode)) S.mode = 'letters';
   const save = () => { try { localStorage.setItem('notecatcher', JSON.stringify(S)); } catch (e) {} };
+
+  // the sayings for the lines and spaces; any words will do as long as they start with these letters
+  const MNEMO_LETTERS = { trebleLines: 'EGBDF', trebleSpaces: 'FACE', bassLines: 'GBDFA', bassSpaces: 'ACEG' };
+  const MNEMO_DEFAULT = { trebleLines: 'Every Good Boy Deserves Fudge', trebleSpaces: 'FACE', bassLines: 'Great Big Dogs Frighten Animals', bassSpaces: 'All Cows Eat Grass' };
+  function parseMnemo(text, letters) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length === 1 && words[0].toUpperCase() === letters) return letters.split('');   // FACE
+    if (words.length !== letters.length) return null;
+    return words.every((w, i) => w[0].toUpperCase() === letters[i]) ? words : null;
+  }
+  const mnemoWords = key => parseMnemo(S.mnemo[key], MNEMO_LETTERS[key]) || parseMnemo(MNEMO_DEFAULT[key], MNEMO_LETTERS[key]);
 
   const clefs = () => S.clef === 'grand' ? ['treble', 'bass'] : [S.clef];
   const pool = () => clefs().flatMap(c => S.pick[c].map(step => ({ clef: c, step })));
@@ -810,6 +982,67 @@
       const m = ch[pos % ch.length] + 12 * (pos >= ch.length ? 1 : 0);
       tone(hz(m), t, { type: 'triangle', peak: 0.04, decay: 0.9, send: 0.3 });
       if (pos === 7 && Math.random() < 0.6) tone(hz(ch[0] + 36), t, { type: 'sine', peak: 0.03, decay: 1.4, send: 0.6 });
+    },
+    // the seasonal theme plays in its own style
+    season(step, t, spb) {
+      const bar = Math.floor(step / 8) % 4, pos = step % 8;
+      const ch = SEASON.chords[bar], root = SEASON.roots[bar], st = SEASON.style;
+      if (st === 'dreamy') {
+        if (pos === 0) {
+          ch.forEach(m => tone(hz(m), t, { type: 'sine', peak: 0.028, a: spb, hold: spb * 2.5, decay: spb * 2 }));
+          tone(hz(root), t, { type: 'sine', peak: 0.12, a: 0.05, hold: spb * 2, decay: spb * 2 });
+        }
+        if (pos % 2 === 0 && Math.random() < 0.6) tone(hz(ch[Math.floor(Math.random() * ch.length)] + 12), t, { type: 'sine', peak: 0.04, decay: 0.9, send: 0.5 });
+        return;
+      }
+      if (st === 'magical') {
+        if (pos === 0) {
+          ch.forEach(m => tone(hz(m), t, { type: 'sine', peak: 0.024, a: spb * 0.8, hold: spb * 2.5, decay: spb * 2 }));
+          tone(hz(root), t, { type: 'sine', peak: 0.12, a: 0.05, hold: spb * 2, decay: spb * 2.5 });
+        }
+        // a music-box melody wandering over the chord
+        const pattern = [0, 2, 1, 3, 2, 1, 3, 2];
+        const m = ch[pattern[pos] % ch.length] + 24;
+        tone(hz(m), t, { type: 'sine', peak: 0.035, decay: 0.9, send: 0.45 });
+        tone(hz(m) * 3, t, { type: 'sine', peak: 0.006, decay: 0.25 });
+        noise(t, { peak: pos % 2 ? 0.018 : 0.008, decay: 0.07, freq: 8000 });
+        // a little sparkle run at the end of every other bar
+        if (pos === 7 && bar % 2 === 1) [0, 1, 2, 3].forEach(i => tone(hz(ch[i % ch.length] + 36), t + i * spb * 0.12, { type: 'sine', peak: 0.018, decay: 0.6, send: 0.6 }));
+        return;
+      }
+      if (st === 'spooky') {
+        if (pos === 0) {
+          ch.forEach(m => tone(hz(m), t, { type: 'square', peak: 0.012, a: spb * 0.5, hold: spb * 3, decay: spb, lp: 700 }));
+          tone(hz(root), t, { type: 'sine', peak: 0.13, hold: spb * 2, decay: spb * 2 });
+        }
+        if (pos === 4 && bar % 2 === 1) {
+          // a little ghostly "ooo"
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(hz(ch[2] + 12), t);
+          o.frequency.linearRampToValueAtTime(hz(ch[2] + 7), t + spb * 2);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.03, t + spb * 0.5);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + spb * 2.2);
+          o.connect(g); g.connect(musicBus); g.connect(echo);
+          o.start(t); o.stop(t + spb * 2.3);
+        }
+        if (pos % 2 === 1) tone(hz(ch[pos % ch.length] + 12), t, { type: 'triangle', peak: 0.025, decay: 0.3, send: 0.3 });
+        return;
+      }
+      // bouncy, jig and jingle: plucked chords over a bass
+      if (pos === 0) ch.forEach(m => tone(hz(m), t, { type: 'triangle', peak: 0.024, a: 0.2, hold: spb * 3, decay: spb, lp: 1400 }));
+      if (pos === 0 || pos === 4) tone(hz(root + (pos === 4 ? 7 : 0)), t, { type: 'triangle', peak: 0.15, decay: spb * 1.4 });
+      const hits = st === 'jig' ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 3, 4, 6];
+      if (hits.includes(pos)) {
+        if (st === 'jig') tone(hz(ch[pos % 3] + 12 + (pos % 3 === 2 ? 12 : 0)), t, { type: 'triangle', peak: 0.035, decay: 0.22 });
+        else ch.forEach((m, i) => tone(hz(m + 12), t + i * 0.014, { type: 'square', peak: 0.02, decay: 0.3, lp: 2200 }));
+      }
+      if (st === 'jingle') {
+        // sleigh bells and a twinkle on top
+        noise(t, { peak: pos % 2 ? 0.035 : 0.05, decay: 0.09, freq: 7000 });
+        if (pos === 0 || pos === 4) tone(hz(ch[2] + 24), t, { type: 'sine', peak: 0.03, decay: 0.8, send: 0.4 });
+      } else noise(t, { peak: pos % 2 ? 0.018 : 0.01, decay: 0.04 });
     },
     // slow, watery chords, soft marimba and the odd bubble
     sea(step, t, spb) {
@@ -944,6 +1177,8 @@
     s = grand ? Math.max(14, Math.min(big ? 40 : 26, W / 34, fit)) : Math.max(16, Math.min(big ? 52 : 34, W / 26, fit));
     K = s / 22;
     TALLY_H = Math.max(42, s * 1.75);
+    const helpRow = document.querySelector('#help');
+    if (helpRow) helpRow.style.top = Math.round(TALLY_H + 2) + 'px';
     H = Math.round(TALLY_H + rows * s + 30);
     canvas.style.height = H + 'px';
     const dpr = window.devicePixelRatio || 1;
@@ -1010,6 +1245,25 @@
         far: trees(Math.max(6, Math.round(W / 70)), 0.35, 0.6), near: trees(Math.max(5, Math.round(W / 110)), 0.16, 0.3),
         flies: Array.from({ length: Math.round(W / 40) }, () => ({ x: rand(0, W), y: rand(TALLY_H, H), ph: rand(0, 6), sp: rand(0.6, 1.6), dx: rand(-8, 8), dy: rand(-5, 5) })),
       };
+    } else if (v === 'season' && SEASON.magic) {
+      const lights = ['#ff6b6b', '#ffd166', '#7be3c4', '#8ab4ff', '#ff9ff3'];
+      const pines = [];
+      // pines fit in the space under the lowest staff
+      const room = Math.max(24 * K, H - (staves[staves.length - 1].top + 5.5 * s) - 14 * K);
+      for (let x = -20; x < W + 40;) { const h = Math.min(0.22 * H, room) * rand(0.6, 1); pines.push({ x, h, lights: Array.from({ length: 4 }, () => ({ u: rand(0.15, 0.85), v: rand(0.2, 0.85), c: lights[Math.floor(rand(0, lights.length))] })) }); x += rand(28, 52) * K; }
+      // a few stars and snowflakes, kept clear of the staff so nothing looks like a note
+      const top = staves[0].top - 2 * s, bottom = staves[staves.length - 1].top + 6 * s;
+      const skyY = () => { const y = rand(0, H * 0.8); return y > top && y < bottom ? rand(0, Math.max(10, top)) : y; };
+      deco = {
+        stars: Array.from({ length: Math.round(W / 45) }, () => ({ x: rand(0, W), y: skyY(), r: rand(0.5, 1.3), ph: rand(0, 6) })),
+        flakes: Array.from({ length: Math.max(4, Math.round(W / 160)) }, () => ({ x: rand(0, W), y: skyY(), r: rand(1.5, 3) })),
+        pines,
+      };
+    } else if (v === 'season') {
+      deco = {
+        bits: Array.from({ length: Math.max(10, Math.round(W / 70)) }, (_, i) => ({ x: rand(0, W), y: rand(TALLY_H, H * 0.92), r: rand(-0.5, 0.5), z: rand(16, 28), e: SEASON.deco[i % SEASON.deco.length] })),
+        stars: SEASON.night ? Array.from({ length: Math.round(W / 9) }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(0.5, 1.6), ph: rand(0, 6) })) : [],
+      };
     } else if (v === 'sea') {
       deco = {
         bubbles: Array.from({ length: Math.round(W / 50) }, () => ({ x: rand(0, W), y: rand(0, H), r: rand(2, 6), sp: rand(14, 34), ph: rand(0, 6) })),
@@ -1042,6 +1296,7 @@
     if (v === 'hero') { grad.addColorStop(0, '#bfe3ff'); grad.addColorStop(1, '#fff3cf'); }
     if (v === 'space') { grad.addColorStop(0, '#15103a'); grad.addColorStop(1, '#3b215f'); }
     if (v === 'forest') { grad.addColorStop(0, '#272c4d'); grad.addColorStop(0.55, '#2b4943'); grad.addColorStop(1, '#2f5a45'); }
+    if (v === 'season') { grad.addColorStop(0, SEASON.bg[0]); grad.addColorStop(1, SEASON.bg[1]); }
     if (v === 'sea') { grad.addColorStop(0, '#93e2f1'); grad.addColorStop(0.6, '#3c9fcb'); grad.addColorStop(1, '#1f6d9b'); }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
@@ -1150,6 +1405,80 @@
       }
     }
 
+    if (v === 'season' && SEASON.magic) {
+      // aurora ribbons drifting across the sky
+      const ribbon = (y0, amp, col, thick) => {
+        const g = ctx.createLinearGradient(0, y0 - thick, 0, y0 + thick);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, y0 - thick);
+        for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y0 - thick + Math.sin(x / W * 5 + y0) * amp);
+        for (let x = W; x >= 0; x -= 20) ctx.lineTo(x, y0 + thick + Math.sin(x / W * 5 + y0 + 0.8) * amp);
+        ctx.closePath(); ctx.fill();
+      };
+      ribbon(H * 0.2, 18 * K, 'rgba(120, 255, 200, 0.18)', 34 * K);
+      ribbon(H * 0.3, 24 * K, 'rgba(170, 130, 255, 0.16)', 30 * K);
+      // stars, with a few bright ones glowing
+      for (const st of deco.stars) {
+        ctx.globalAlpha = 0.3 + 0.4 * Math.abs(Math.sin(st.ph));
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // a few glowing snowflakes hanging in the air
+      for (const f of deco.flakes) {
+        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 3 * K);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.35, 'rgba(220,235,255,0.5)'); g.addColorStop(1, 'rgba(220,235,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 3 * K, 0, Math.PI * 2); ctx.fill();
+      }
+      // a line of snowy pines strung with tiny lights
+      const base = H - 14 * K;
+      for (const p of deco.pines) {
+        const w = p.h * 0.55;
+        ctx.fillStyle = '#16244a';
+        ctx.beginPath(); ctx.moveTo(p.x, base - p.h); ctx.lineTo(p.x + w / 2, base); ctx.lineTo(p.x - w / 2, base); ctx.fill();
+        ctx.fillStyle = 'rgba(238, 244, 255, 0.85)';
+        ctx.beginPath(); ctx.moveTo(p.x, base - p.h); ctx.lineTo(p.x + w * 0.12, base - p.h * 0.8); ctx.lineTo(p.x - w * 0.12, base - p.h * 0.8); ctx.fill();
+        for (const l of p.lights) {
+          const lx = p.x + (l.u - 0.5) * w * l.v, ly = base - p.h * (1 - l.v);
+          const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, 5 * K);
+          g.addColorStop(0, l.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(lx, ly, 5 * K, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // softly glowing snow
+      const sg = ctx.createLinearGradient(0, H - 30 * K, 0, H);
+      sg.addColorStop(0, '#dfe9ff'); sg.addColorStop(1, '#ffffff');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W + 60; x += 60) ctx.quadraticCurveTo(x + 30, H - 26 * K, x + 60, H - 12 * K);
+      ctx.lineTo(W, H); ctx.fill();
+    } else if (v === 'season') {
+      for (const st of deco.stars) {
+        ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(st.ph));
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = SEASON.night ? 0.4 : 0.22;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const b of deco.bits) {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+        ctx.font = `${b.z * K}px ${EMOJI}`;
+        ctx.fillText(b.e, 0, 0);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      if (SEASON.ground) {
+        ctx.fillStyle = SEASON.ground;
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W + 40; x += 40) ctx.quadraticCurveTo(x + 20, H - 24 * K, x + 40, H - 10 * K);
+        ctx.lineTo(W, H); ctx.fill();
+      }
+    }
+
     if (v === 'space') {
       for (const st of deco.stars) {
         ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * st.sp + st.ph));
@@ -1222,40 +1551,93 @@
     ctx.stroke();
   }
 
-  // a note friend: a real notehead with a face (and puppy ears, a cape, or antennae)
+  // the seasonal touches that sit on top of the face
+  function drawSeasonHat(hat, rx, ry, ex, ey, er) {
+    if (hat.startsWith('emoji:')) {
+      ctx.save();
+      ctx.translate(rx * 0.25, -ry * 0.95);
+      ctx.rotate(0.25);
+      ctx.font = `${ry * 1.3}px ${EMOJI}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(hat.slice(6), 0, 0);
+      ctx.restore();
+    }
+    if (hat === 'santa') {
+      // a floppy red hat sitting level on top of the head, its tip curving off to the right;
+      // the brim covers the whole bottom edge of the red
+      const bx = rx * 0.12, brimY = -ry * 0.86;
+      ctx.fillStyle = '#d33b3b';
+      ctx.beginPath();
+      ctx.moveTo(bx - rx * 0.66, brimY);
+      ctx.quadraticCurveTo(bx - rx * 0.2, -ry * 2.45, bx + rx * 0.85, -ry * 2.0);
+      ctx.quadraticCurveTo(bx + rx * 0.5, -ry * 1.45, bx + rx * 0.66, brimY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(bx, brimY, rx * 0.78, ry * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx + rx * 0.88, -ry * 1.98, ry * 0.2, 0, Math.PI * 2); ctx.fill();
+      // and a carrot nose for the snowman
+      ctx.fillStyle = '#f08a24';
+      ctx.beginPath(); ctx.moveTo(-er * 0.3, ry * 0.02); ctx.lineTo(-er * 2.4, ry * 0.12); ctx.lineTo(-er * 0.3, ry * 0.24); ctx.closePath(); ctx.fill();
+    }
+    if (hat === 'mustache') {
+      ctx.fillStyle = '#5a3a22';
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.ellipse(side * er * 1.3, ry * 0.12, er * 1.5, er * 0.6, side * -0.35, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#2f6fd0';
+      ctx.beginPath(); ctx.moveTo(0, ry * 0.75); ctx.lineTo(-er * 1.1, ry * 0.55); ctx.lineTo(-er * 1.1, ry * 0.95); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, ry * 0.75); ctx.lineTo(er * 1.1, ry * 0.55); ctx.lineTo(er * 1.1, ry * 0.95); ctx.closePath(); ctx.fill();
+    }
+    if (hat === 'shades') {
+      ctx.fillStyle = '#1f1f2a';
+      for (const side of [-1, 1]) { roundRect(side * ex - er * 1.6, ey - er * 1.1, er * 3.2, er * 2.1, er * 0.9); ctx.fill(); }
+      ctx.strokeStyle = '#1f1f2a'; ctx.lineWidth = Math.max(1, er * 0.45);
+      ctx.beginPath(); ctx.moveTo(-ex + er * 1.6, ey - er * 0.4); ctx.lineTo(ex - er * 1.6, ey - er * 0.4); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(side * ex - er * 0.6, ey - er * 0.45, er * 0.35, 0, Math.PI * 2); ctx.fill(); }
+    }
+    if (hat === 'pumpkin') {
+      // pumpkin ribs and a curly green stem
+      ctx.strokeStyle = 'rgba(160, 70, 0, 0.45)'; ctx.lineWidth = Math.max(1, ry * 0.07);
+      for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(0, 0, rx * 0.5, ry * 0.95, -0.32, side > 0 ? -1.2 : 1.9, side > 0 ? 1.2 : 4.4); ctx.stroke(); }
+      ctx.strokeStyle = '#3f7a2a'; ctx.lineWidth = Math.max(1.5, ry * 0.2); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(rx * 0.15, -ry * 0.85); ctx.quadraticCurveTo(rx * 0.2, -ry * 1.4, rx * 0.55, -ry * 1.35); ctx.stroke();
+    }
+  }
+
+  // a note friend: a real notehead with a face (and ears, a mask, antlers, fins or antennae)
   function drawFriend(x, y, k, t, mood, vibe = S.vibe) {
     const V = VIBES[vibe];
     const rx = s * 0.68 * k, ry = s * 0.52 * k;
     ctx.save();
     ctx.translate(x, y);
-    // a little flutter for capes and mask ties
-    const f = i => Math.sin(t * 10 + i * 1.4) * ry * 0.16;
-    if (vibe === 'hero') {
-      // the cape streams out behind (to the right, since the note travels left)
-      ctx.fillStyle = '#2f5fe6';
-      ctx.beginPath();
-      ctx.moveTo(rx * 0.15, -ry * 0.82);
-      ctx.bezierCurveTo(rx * 0.9, -ry * 1.15, rx * 1.8, -ry * 1.0 + f(0), rx * 2.75, -ry * 0.62 + f(1));
-      // a rippling hem that bulges out like fabric
-      ctx.quadraticCurveTo(rx * 3.15, -ry * 0.3 + f(2), rx * 2.8, ry * 0.16 + f(2));
-      ctx.quadraticCurveTo(rx * 3.1, ry * 0.58 + f(3), rx * 2.62, ry * 0.95 + f(3));
-      ctx.quadraticCurveTo(rx * 2.4, ry * 1.25 + f(4), rx * 2.0, ry * 1.05 + f(4));
-      ctx.bezierCurveTo(rx * 1.5, ry * 0.95, rx * 0.9, ry * 0.75, rx * 0.4, ry * 0.5);
-      ctx.closePath();
-      ctx.fill();
-      // its darker lining and a soft fold
-      ctx.fillStyle = '#2248bd';
-      ctx.beginPath();
-      ctx.moveTo(rx * 0.15, -ry * 0.82);
-      ctx.bezierCurveTo(rx * 0.9, -ry * 1.15, rx * 1.8, -ry * 1.0 + f(0), rx * 2.75, -ry * 0.62 + f(1));
-      ctx.quadraticCurveTo(rx * 1.7, -ry * 0.55 + f(1), rx * 0.5, -ry * 0.45);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = Math.max(1, ry * 0.09);
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(rx * 0.9, ry * 0.05); ctx.quadraticCurveTo(rx * 1.8, ry * 0.15 + f(2), rx * 2.45, ry * 0.4 + f(3)); ctx.stroke();
+    const hat = vibe === 'season' ? SEASON.hat : '';
+    if (hat === 'bunny') {
+      // bunny ears, standing up behind the head
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(side * rx * 0.38, -ry * 0.8);
+        ctx.rotate(side * 0.18);
+        ctx.fillStyle = '#fffdf6';
+        ctx.beginPath(); ctx.ellipse(0, -ry * 0.75, rx * 0.2, ry * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffc2d4';
+        ctx.beginPath(); ctx.ellipse(0, -ry * 0.75, rx * 0.09, ry * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     }
+    if (hat === 'turkey') {
+      // a fan of tail feathers behind
+      const cols = ['#d9481f', '#f29a2e', '#f6c544', '#f29a2e', '#d9481f'];
+      cols.forEach((c, i) => {
+        ctx.save();
+        ctx.rotate(-0.9 + i * 0.45);
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.ellipse(0, -ry * 1.35, rx * 0.28, ry * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+    }
+    if (vibe === 'season' && SEASON.magic) { ctx.shadowColor = 'rgba(255, 226, 150, 0.85)'; ctx.shadowBlur = 16; }
     if (vibe === 'forest') {
       // little antlers and ears, tucked behind the head
       ctx.strokeStyle = '#f1dcb0';
@@ -1335,18 +1717,26 @@
       ctx.beginPath(); ctx.ellipse(rx * 0.42, ry * 0.62, rx * 0.18, ry * 0.1, 0.6, 0, Math.PI * 2); ctx.fill();
     }
     if (vibe === 'hero') {
-      // the mask: a straight band right across the face, edge to edge, with ties fluttering behind
+      // a red superhero mask: big rounded lenses around the eyes, a band out to both sides of the head,
+      // and two tassels fluttering off the back
+      const red = '#e0504a';
+      ctx.fillStyle = red;
       ctx.save();
       ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, -0.32, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = '#24264f';
-      ctx.fillRect(-rx * 1.2, ey - ry * 0.27, rx * 2.4, ry * 0.54);
+      ctx.fillRect(-rx * 1.2, ey - er * 1.2, rx * 2.4, er * 2.2);
       ctx.restore();
-      ctx.strokeStyle = '#24264f';
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.ellipse(side * ex * 1.05, ey, er * 2.9, er * 2.25, side * 0.28, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      const flutter = i => Math.sin(t * 10 + i * 1.4) * ry * 0.16;
+      ctx.strokeStyle = red;
       ctx.lineWidth = Math.max(1.2, ry * 0.2);
       ctx.lineCap = 'round';
-      const tx = rx * 0.93, ty = ey - ry * 0.08;
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + rx * 0.3, ty - ry * 0.25, tx + rx * 0.62, ty - ry * 0.3 + f(5)); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + rx * 0.3, ty + ry * 0.1, tx + rx * 0.56, ty + ry * 0.28 + f(6)); ctx.stroke();
+      const tx = rx * 0.93, ty = ey - ry * 0.05;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + rx * 0.3, ty - ry * 0.25, tx + rx * 0.62, ty - ry * 0.3 + flutter(5)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + rx * 0.3, ty + ry * 0.1, tx + rx * 0.56, ty + ry * 0.28 + flutter(6)); ctx.stroke();
     }
     const look = mood === 'move' ? -er * 0.35 : 0;
     if (mood === 'happy') {
@@ -1389,7 +1779,8 @@
     ctx.fillStyle = 'rgba(255, 120, 150, 0.55)';
     const tuck = vibe === 'puppy' || vibe === 'sea';
     const cx = rx * (tuck ? 0.5 : 0.62), cy = ry * (tuck ? 0.3 : 0.2);
-    for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(side * cx, cy, er * 0.9, 0, Math.PI * 2); ctx.fill(); }
+    if (vibe !== 'hero') for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(side * cx, cy, er * 0.9, 0, Math.PI * 2); ctx.fill(); }
+    if (hat) drawSeasonHat(hat, rx, ry, ex, ey, er);
     ctx.restore();
   }
 
@@ -1426,6 +1817,8 @@
     const ok = typeof guess === 'string' ? guess === letterOf(n.step) : guess === n.step;
     if (ok) {
       const y = yOf(n.step, n.clef);
+      // in still mode the cheer word pops up off to the right, leaving the middle clear for the next note
+      const cheerX = S.still ? Math.min(W - 100 * K, n.x + (W - n.x) * 0.55) : n.x;
       pingNote(n.step);
       clearWrong();
       flash(btn, 'yay');
@@ -1434,13 +1827,13 @@
         const a = rand(0, Math.PI * 2), sp = rand(80, 220) * K;
         G.parts.push({ x: n.x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90 * K, life: 1.1, max: 1.1, e: V.burst[i % V.burst.length], z: rand(14, 22) * K, g: 260 * K });
       }
-      G.pops.push({ x: Math.max(90 * K, Math.min(W - 90 * K, n.x)), y: y - s * 1.6, text: V.words[Math.floor(Math.random() * V.words.length)], life: 1.1 });
+      G.pops.push({ x: Math.max(90 * K, Math.min(W - 90 * K, cheerX)), y: y - s * 1.6, text: V.words[Math.floor(Math.random() * V.words.length)], life: 1.1 });
       // the score marker pops in and the next note is on its way
       G.slotPop = G.count;
       G.slotT = 0;
       G.count++;
       G.note = null;
-      G.wait = 0.35;
+      G.wait = S.still ? 0.15 : 0.35;
       if (G.count >= GOAL) win();
     } else {
       n.oops = 0.5;
@@ -1483,14 +1876,15 @@
   // the top three, quickest first; hidden until there is a score to show
   function showScores(newId) {
     const list = S.scores.slice(0, 3);
-    $('#scores').hidden = !list.length || !S.showScores;
+    $('#scores').hidden = !list.length;
+    $('#scores').classList.toggle('collapsed', !S.showScores);
     const medal = ['🥇', '🥈', '🥉'];
     $('#score-list').innerHTML = list.map((x, i) => {
       const day = new Date(x.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       return `<li class="${x.id === newId ? 'new' : ''}"><span class="rank">${medal[i] || i + 1}</span>
         <div><div class="sb">${Number.isFinite(x.time) ? `⏱ ${clock$(x.time)}` : `${x.bpm}<small> bpm</small>`}</div>
         <div>${CLEF_NAME[x.clef] || x.clef} · ${x.mode}${x.still ? ' · still' : ''}</div>
-        <div>${x.mistakes ? `${x.mistakes} oops` : '✨ perfect'}${Number.isFinite(x.time) ? ` · ${x.bpm} bpm` : ''}</div>
+        <div>${x.mistakes ? `${x.mistakes} oops` : '✨ perfect'}${Number.isFinite(x.time) && !x.still ? ` · ${x.bpm} bpm` : ''}</div>
         <div>${day}</div></div></li>`;
     }).join('');
   }
@@ -1515,8 +1909,156 @@
     const record = S.scores[0].id === entry.id && entry.time < best;
     showScores(entry.id);
     $('#win-title').textContent = record ? 'new high score!' : ['you did it!', 'hooray!', 'amazing!', 'you\'re a star!'][S.wins % 4];
-    $('#win-text').textContent = `${GOAL} notes at ${entry.bpm} bpm in ${clock$(G.time)}` + (G.mistakes ? '' : ' · ✨ no mistakes');
+    // the tempo only matters when the notes were moving
+    $('#win-text').textContent = `${GOAL} notes${entry.still ? '' : ` at ${entry.bpm} bpm`} in ${clock$(G.time)}` + (G.mistakes ? '' : ' · ✨ no mistakes');
     $('#win-layer').hidden = false;
+  }
+
+  const SEG = 0.95, LINGER = 1.6;   // one bounce per line or space; it never stops on a note
+  let overlaysBeforeHelp = null;
+
+  function startHelp(kind, onlyClef) {
+    initAudio();
+    const seq = [];
+    for (const clef of onlyClef ? [onlyClef] : clefs()) {
+      const key = clef + (kind === 'lines' ? 'Lines' : 'Spaces');
+      const words = mnemoWords(key);
+      const base = BOTTOM[clef] + (kind === 'lines' ? 0 : 1);
+      words.forEach((word, idx) => seq.push({ clef, key, step: base + idx * 2, word, idx, n: words.length }));
+    }
+    if (G.demo) endHelp();
+    if (G.started && !G.paused && !G.won) pause(true);
+    // tuck any cards away while the friend does its hopping
+    overlaysBeforeHelp = ['#setup-layer', '#pause-layer', '#win-layer', '#restart-layer'].filter(id => shown(id));
+    overlaysBeforeHelp.forEach(id => { $(id).hidden = true; });
+    G.demo = { seq, i: 0, t: 0, ghosts: [], bubble: null, done: 0 };
+    $('#help-done').hidden = false;
+  }
+
+  function endHelp() {
+    G.demo = null;
+    $('#help-done').hidden = true;
+    (overlaysBeforeHelp || []).forEach(id => { $(id).hidden = false; });
+    overlaysBeforeHelp = null;
+  }
+
+  // where each hop lands: spread across the staff, left to right, rising as it goes
+  function helpX(item) {
+    const span = Math.min(120 * K, (W - finishX - 140 * K) / Math.max(1, item.n - 1));
+    const start = (finishX + W) / 2 - span * (item.n - 1) / 2;
+    return start + item.idx * span;
+  }
+
+  // where the friend is at the start/end of each bounce: before the first note, on each note, then off and away
+  function helpPos(d, i) {
+    const n = d.seq.length;
+    const span = it => Math.min(120 * K, (W - finishX - 140 * K) / Math.max(1, it.n - 1));
+    if (i < 0) { const f = d.seq[0]; return { x: helpX(f) - span(f), y: yOf(f.step, f.clef) + s * 0.5 }; }
+    if (i >= n) { const l = d.seq[n - 1]; return { x: helpX(l) + span(l), y: yOf(l.step, l.clef) - s * 1.5 }; }
+    const it = d.seq[i];
+    return { x: helpX(it), y: yOf(it.step, it.clef) };
+  }
+
+  function updateHelp(dt) {
+    const d = G.demo;
+    if (!d) return;
+    const n = d.seq.length;
+    if (d.i > n) {
+      d.done += dt;
+      // on the grand staff both sayings stay up until ✓, for as long as anyone likes
+      if (clefs().length === 1 && d.done > LINGER) endHelp();
+      return;
+    }
+    d.t += dt;
+    if (d.t < SEG) return;
+    d.t -= SEG;
+    // touching down on a line or space: leave a note there and bounce straight on
+    if (d.i < n) {
+      const item = d.seq[d.i];
+      pingNote(item.step);
+      const x = helpX(item);
+      d.ghosts.push({ clef: item.clef, step: item.step, x, letter: MNEMO_LETTERS[item.key][item.idx] });
+      d.bubble = { x, clef: item.clef, step: item.step, word: item.word };
+      item.landed = true;
+    }
+    d.i++;
+  }
+
+  function drawHelp(t) {
+    const d = G.demo;
+    if (!d) return;
+    const V = VIBES[S.vibe];
+    const n = d.seq.length;
+    // the notes left behind, with their letters
+    for (const g of d.ghosts) {
+      const y = yOf(g.step, g.clef);
+      ctx.fillStyle = V.head;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.ellipse(g.x, y, s * 0.68, s * 0.52, -0.32, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.font = `700 ${s * 0.8}px Fredoka, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3 * K; ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.strokeText(g.letter, g.x, y + 1);
+      ctx.fillStyle = V.dark;
+      ctx.fillText(g.letter, g.x, y + 1);
+    }
+    // the word for the note it just left, in a bubble over that note
+    if (d.bubble && d.i <= n) {
+      const b = d.bubble, by0 = yOf(b.step, b.clef);
+      const big = `600 ${24 * K}px Fredoka, sans-serif`, small = `600 ${18 * K}px Fredoka, sans-serif`;
+      const first = b.word[0], rest = b.word.slice(1);
+      ctx.font = big; const w1 = ctx.measureText(first).width;
+      ctx.font = small; const w2 = ctx.measureText(rest).width;
+      const bw = w1 + w2 + 22 * K, bh = 34 * K;
+      const bx = Math.min(W - bw - 8, Math.max(8, b.x - bw / 2)), by = Math.max(TALLY_H + 30 * K, by0 - s * 1.3 - bh);
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = 'rgba(0,0,0,0.15)'; ctx.shadowBlur = 6;
+      roundRect(bx, by, bw, bh, 12 * K); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.font = big; ctx.fillStyle = V.night ? '#c27a00' : V.text;
+      ctx.fillText(first, bx + 11 * K, by + bh / 2 + 1);
+      ctx.font = small; ctx.fillStyle = '#2b2b3a';
+      ctx.fillText(rest, bx + 11 * K + w1, by + bh / 2 + 2);
+    }
+    // the friend, always mid-bounce
+    if (d.i <= n) {
+      const u = Math.min(1, d.t / SEG);
+      const a = helpPos(d, d.i - 1), b = helpPos(d, d.i);
+      const x = a.x + (b.x - a.x) * u;
+      const y = a.y + (b.y - a.y) * u - Math.sin(Math.PI * u) * s * 1.8;
+      const k = d.i === 0 ? 0.4 + 0.6 * Math.sin(Math.PI / 2 * u) : 1;
+      ctx.globalAlpha = d.i === n ? 1 - u : 1;
+      drawFriend(x, y, k, t, 'happy');
+      ctx.globalAlpha = 1;
+    }
+    // the sayings, filling in word by word: along the bottom, or (grand staff) treble between the staves
+    const keys = [...new Set(d.seq.map(it => it.key))];
+    const fz = 20 * K;
+    ctx.font = `600 ${fz}px Fredoka, sans-serif`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const gap = ctx.measureText(' ').width;
+    for (const key of keys) {
+      const words = mnemoWords(key);
+      const sung = d.seq.filter(it => it.key === key && it.landed).length;
+      const widths = words.map(w => ctx.measureText(w).width);
+      let x = W / 2 - (widths.reduce((p, q) => p + q, 0) + gap * (words.length - 1)) / 2;
+      const y = key.startsWith('treble') && staves.length > 1
+        ? (staves[0].top + 4 * s + staves[1].top) / 2
+        : H - 30 * K;
+      words.forEach((w, i) => {
+        ctx.globalAlpha = i < sung ? 1 : 0.25;
+        ctx.lineWidth = 4 * K; ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+        ctx.strokeText(w, x, y);
+        ctx.fillStyle = '#2b2b3a';
+        ctx.fillText(w, x, y);
+        ctx.fillStyle = V.night ? '#c27a00' : V.text;
+        ctx.fillText(w[0], x, y);
+        x += widths[i] + gap;
+      });
+    }
+    ctx.globalAlpha = 1;
   }
 
   function update(dt, t) {
@@ -1531,6 +2073,7 @@
     for (const p of G.pops) { p.life -= dt; p.y -= dt * 30; }
     G.pops = G.pops.filter(p => p.life > 0);
     if (G.slotPop >= 0) { G.slotT += dt; if (G.slotT > 0.5) G.slotPop = -1; }
+    updateHelp(dt);
 
     if (!G.started || G.paused || G.won) return;
     G.time += dt;   // how long this game has taken, not counting pauses
@@ -1550,11 +2093,12 @@
       n.x -= v * dt;
       n.trail -= dt;
       if (n.trail <= 0) {
-        n.trail = S.vibe === 'space' || S.vibe === 'forest' ? 0.07 : S.vibe === 'sea' ? 0.35 : 0.28;
+        n.trail = S.vibe === 'space' || S.vibe === 'forest' || (S.vibe === 'season' && SEASON.magic) ? 0.07 : S.vibe === 'sea' ? 0.35 : 0.28;
         const y = yOf(n.step, n.clef);
         if (S.vibe === 'puppy') G.parts.push({ x: n.x + s * 1.4, y: y + rand(-4, 4), vx: 0, vy: 0, life: 0.9, max: 0.9, e: '🐾', z: 11 * K, g: 0 });
         if (S.vibe === 'hero') G.parts.push({ x: n.x + s * 2.2, y: y + rand(-s * 0.4, s * 0.4), vx: 40, vy: 0, life: 0.4, max: 0.4, line: true, g: 0 });
         if (S.vibe === 'space') G.parts.push({ x: n.x + s * 0.8, y: y + rand(-3, 3), vx: rand(20, 50), vy: rand(-10, 10), life: 0.6, max: 0.6, dot: true, g: 0 });
+        if (S.vibe === 'season' && SEASON.magic) G.parts.push({ x: n.x + s * 0.8, y: y + rand(-s * 0.35, s * 0.35), vx: rand(10, 40), vy: rand(-20, 10), life: 0.9, max: 0.9, dot: true, c: Math.random() < 0.5 ? '#ffe9a8' : '#ffffff', g: 0 });
         if (S.vibe === 'forest') G.parts.push({ x: n.x + s * 0.8, y: y + rand(-s * 0.3, s * 0.3), vx: rand(10, 40), vy: rand(-25, 5), life: 0.8, max: 0.8, dot: true, c: '#fff3a8', g: 0 });
         if (S.vibe === 'sea') G.parts.push({ x: n.x - s * 0.7, y: y - s * 0.2, vx: rand(-6, 6), vy: -40 * K, life: 1.3, max: 1.3, bubble: true, r: rand(2, 4.5) * K, g: 0 });
       }
@@ -1641,6 +2185,7 @@
     ctx.globalAlpha = 1;
 
     drawTally();
+    drawHelp(t);
 
     if (!pool().length) {
       ctx.font = `600 ${17 * K}px Fredoka, sans-serif`;
@@ -1929,14 +2474,16 @@
     drawPick('treble');
     drawPick('bass');
     $('#labels').checked = S.labels;
-    $('#show-scores').checked = S.showScores;
     if (G.started && !G.paused && !G.won) { pause(true); pausedBySettings = true; }
     dlg.showModal();
+    requestAnimationFrame(centreClefIcons);
   });
   $('#close-settings').addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => { if (pausedBySettings) { pausedBySettings = false; pause(false); } });
   $('#labels').addEventListener('change', e => { S.labels = e.target.checked; save(); buildAnswers(); });
-  $('#show-scores').addEventListener('change', e => { S.showScores = e.target.checked; save(); showScores(); });
+  // the scoreboard folds away into its trophy, and the trophy opens it again
+  $('#hide-scores').addEventListener('click', () => { S.showScores = false; save(); showScores(); });
+  $('#reveal-scores').addEventListener('click', () => { S.showScores = true; save(); showScores(); });
 
   // ---------------------------------------------------------------------------
   // the bar of toggles
@@ -1950,6 +2497,12 @@
     $('#music').setAttribute('aria-pressed', String(S.music));
     $('#music').title = S.music ? 'music on' : 'music off';
     document.body.dataset.vibe = S.vibe;
+    // the seasonal theme's colours come from the month
+    for (const [i, name] of ['--v1', '--v2', '--v3'].entries()) {
+      if (S.vibe === 'season') document.body.style.setProperty(name, SEASON.v[i]);
+      else document.body.style.removeProperty(name);
+    }
+    if (S.vibe === 'season') document.body.style.setProperty('--vglow', '#ffd166'); else document.body.style.removeProperty('--vglow');
   }
 
   for (const id of ['vibe', 'clef', 'mode']) {
@@ -1959,7 +2512,7 @@
       S[id] = b.dataset.v;
       save();
       syncBar();
-      if (id === 'clef') { layout(); G.note = null; G.wait = 0.3; }
+      if (id === 'clef') { layout(); G.note = null; G.wait = 0.3; buildHelpRows(); }
       if (id === 'mode') layout();
       if (id === 'vibe') { makeDeco(); if (G.note && G.note.state === 'move') G.note.trail = 0; }
       buildAnswers();
@@ -2040,6 +2593,10 @@
   // space pauses (or starts), esc offers a restart
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (G.demo) {
+      if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); endHelp(); }
+      return;
+    }
     if (e.key === ' ') {
       if (e.target.closest && e.target.closest('input, textarea')) return;
       e.preventDefault();
@@ -2055,6 +2612,42 @@
   });
   // stop the space bar from also pressing whichever button has focus
   document.addEventListener('keyup', e => { if (e.key === ' ' && e.target.closest && e.target.closest('button')) e.preventDefault(); });
+
+  // help!: line notes and space notes appear underneath (a row for each clef on the grand staff)
+  function buildHelpRows() {
+    const grand = clefs().length > 1;
+    $('#help-rows').innerHTML = clefs().map(c => `<div class="help-row">
+      ${grand ? `<span class="help-clef" aria-label="${c} clef">${c === 'treble' ? '𝄞' : '𝄢'}</span>` : ''}
+      <button class="help-btn more" type="button" data-help="lines" data-clef="${c}">line notes</button>
+      <button class="help-btn more" type="button" data-help="spaces" data-clef="${c}">space notes</button></div>`).join('');
+  }
+  $('#help-btn').addEventListener('click', () => {
+    const open = $('#help-btn').getAttribute('aria-expanded') !== 'true';
+    $('#help-btn').setAttribute('aria-expanded', String(open));
+    buildHelpRows();
+    $('#help-rows').hidden = !open;
+    blur();
+  });
+  $('#help-rows').addEventListener('click', e => {
+    const b = e.target.closest('[data-help]');
+    if (!b) return;
+    startHelp(b.dataset.help, b.dataset.clef);
+    blur();
+  });
+  $('#help-done').addEventListener('click', () => { endHelp(); blur(); });
+
+  // the sayings can be changed, as long as each word starts with the right letter
+  document.querySelectorAll('.mnemo input').forEach(inp => {
+    const key = inp.dataset.m;
+    inp.placeholder = MNEMO_DEFAULT[key];
+    inp.value = parseMnemo(S.mnemo[key], MNEMO_LETTERS[key]) ? S.mnemo[key] : MNEMO_DEFAULT[key];
+    inp.addEventListener('input', () => {
+      const ok = parseMnemo(inp.value, MNEMO_LETTERS[key]);
+      inp.classList.toggle('bad', !ok);
+      inp.title = ok ? '' : `each word needs to start with ${MNEMO_LETTERS[key].split('').join(' ')}`;
+      if (ok) { S.mnemo[key] = inp.value.trim(); save(); }
+    });
+  });
 
   $('#clear-scores').addEventListener('click', () => {
     if (G.started && !G.paused && !G.won) { pause(true); pausedBySettings = true; }
@@ -2089,13 +2682,29 @@
     if (go && go.catch) go.catch(() => {});   // the browser said no; just stay as we are
     blur();
   });
+  const TOGGLES = ['#vibe', '#clef', '#mode', '#motion'];
   const onFull = () => {
-    playBox.classList.toggle('is-full', isFull());
+    const full = isFull();
+    playBox.classList.toggle('is-full', full);
+    $('#fs-settings').hidden = !full;
+    const metroEl = $('#metro');
+    if (full) {
+      // the metronome joins the game, and the toggles go into the settings menu
+      playBox.prepend(metroEl);
+      TOGGLES.forEach(id => $('#fs-toggles').appendChild($(id)));
+      $('#fs-scores').appendChild($('#scores'));
+    } else {
+      document.querySelector('.game').prepend(metroEl);
+      document.querySelector('.game').appendChild($('#scores'));
+      TOGGLES.forEach(id => $('.bar').insertBefore($(id), $('#open-settings')));
+    }
+    requestAnimationFrame(centreClefIcons);
     fsBtn.setAttribute('aria-label', isFull() ? 'Leave full screen' : 'Full screen');
     fsBtn.title = isFull() ? 'leave full screen' : 'full screen';
     requestAnimationFrame(relayout);
   };
   document.addEventListener('fullscreenchange', onFull);
+  $('#fs-settings').addEventListener('click', () => { $('#open-settings').click(); blur(); });
   document.addEventListener('webkitfullscreenchange', onFull);
 
   // the clef buttons: measure each glyph's ink and nudge it to the exact middle of its button
@@ -2179,6 +2788,11 @@
     ask.then(p => { if (p.state === 'granted') connectMidi(); else { S.midi = false; syncMidi(); } }).catch(() => { S.midi = false; syncMidi(); });
   }
   syncMidi();
+
+  const seasonBtn = $('#season-btn');
+  seasonBtn.textContent = SEASON.icon;
+  seasonBtn.title = SEASON.name;
+  seasonBtn.setAttribute('aria-label', SEASON.name);
 
   syncBar();
   layout();
